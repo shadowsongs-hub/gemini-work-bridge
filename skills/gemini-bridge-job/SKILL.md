@@ -1,12 +1,12 @@
 ---
 name: gemini-bridge-job
-description: Prepare and submit an offline job to the Gemini worker through gemini-work-bridge. Use when an agent hands analysis, grading, parsing or summarising work to the Gemini app quota. Covers the self-contained job brief, the data bundle, the pre-submit checks and how to verify the result.
+description: Prepare and submit an offline job to a Gemini scheduled task through gemini-work-bridge. Use when an agent hands analysis, grading, parsing or summarising work to your Gemini app. Covers the self-contained job brief, the data bundle, the pre-submit checks and how to verify the result.
 ---
 
 # Gemini bridge job
 
 A bridge job is an **offline job with LLM support**. The worker is a Gemini
-Spark task. It has no access to your machine, your repository, your tickets or
+scheduled task. It has no access to your machine, your repository, your tickets or
 this conversation, and it keeps no memory between jobs. It knows only what is
 in the bundle: `spec.json` and the files under `data/`.
 
@@ -113,7 +113,7 @@ named outputs (`check`, and again inside `submit`). Waive one only with
 
 ## Operating notes
 
-- **One job per worker at a time, and wakes are not queued.** A Spark task
+- **One job per worker at a time, and wakes are not queued.** A scheduled task
   runs one job at a time. A wake that arrives while it is busy is dropped: in a
   test, three jobs sent 12 s apart produced one result. The other two stayed
   `queued` until they were woken again. A worker also dropped every wake sent
@@ -123,7 +123,7 @@ named outputs (`check`, and again inside `submit`). Waive one only with
   `queued` long after its wake needs a re-wake: `gemini-work-bridge wake
   <job_id>`, or poll with `status --rewake-after-minutes 20` to re-wake
   automatically, up to `--max-wakes`.
-- **Several workers.** The cooldown belongs to each worker, so several Spark
+- **Several workers.** The cooldown belongs to each worker, so several scheduled
   tasks, each with its own wake alias, run jobs in parallel. Pick a worker that
   has no job `queued` or `running` and whose last job ended 20 or more minutes
   ago, and pass its alias as `--recipient`. Pass the **same** `--recipient` on
@@ -134,12 +134,12 @@ named outputs (`check`, and again inside `submit`). Waive one only with
 - **Reading status.** `gemini-work-bridge status <job_id>` reports `queued`
   (exit 3), `running` (exit 3, from the worker's `status.json` claim marker),
   `ok` (exit 0), `error` (exit 1) or `not_found` (exit 4). Only a worker on
-  prompt v2 (see `docs/spark-monitor-prompt.md`) writes the claim marker; an
+  prompt v2 (see `docs/worker-prompt.md`) writes the claim marker; an
   older worker's jobs stay `queued` until they finish. A job that stays
   `queued` long after its wake usually waits behind another job on the same
   worker, or the worker never fired: check the worker chat in the Gemini app.
 - **The model is the task's model.** The brief cannot choose the model. Change
-  it on the Spark task in the Gemini app.
+  it on the scheduled task in the Gemini app.
 - **Each run is independent.** There is no memory between jobs, so a re-run
   needs the full brief and bundle again.
 

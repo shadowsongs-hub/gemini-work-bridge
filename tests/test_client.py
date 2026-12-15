@@ -62,7 +62,7 @@ def _status_text(**overrides):
         "job_id": JOB,
         "state": "running",
         "started_at": "2026-12-13T10:00:00Z",
-        "worker": "spark-task-1",
+        "worker": "scheduled-task-1",
     }
     payload.update(overrides)
     return json.dumps(payload)
@@ -285,7 +285,7 @@ def test_client_status_states(kind, expected_state):
     if kind == "status_json":
         assert job_status.started_at is not None
         assert job_status.updated_at is None
-        assert job_status.worker == "spark-task-1"
+        assert job_status.worker == "scheduled-task-1"
         assert job_status.age_seconds is not None and job_status.age_seconds >= 0
     if kind in ("status_bad", "status_ambiguous", "queued") or (
         expected_state == "not_found"

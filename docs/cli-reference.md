@@ -1,0 +1,186 @@
+# CLI reference
+
+Every command prints exactly one JSON object on its last stdout line, so agents
+and batch orchestrators can parse `job_id`, `state` and paths directly; log
+lines and error text go to stderr.
+
+## Synopsis
+
+Group options (`--credentials`, `--credentials-json`, `--recipient`,
+`--root-folder-id`, `--root-folder-name`) come **before** the command name and
+apply to every subcommand. `submit` and `wake` send the wake ping, and so does
+`status --rewake-after-minutes` / `wait --rewake-after-minutes` when re-waking a
+job.
+
+```text
+gemini-work-bridge [--credentials PATH | --credentials-json TEXT] [--recipient EMAIL] [--root-folder-id ID] [--root-folder-name NAME] COMMAND ...
+
+gemini-work-bridge submit   --data-dir DIR --task-type TASK (--prompt TEXT | --prompt-file FILE)
+                            [--expected-output NAME:FORMAT ...] [--job-id ID]
+                            [--timeout-minutes N] [--no-wake] [--skip-check NAME ...]
+gemini-work-bridge check    --data-dir DIR (--prompt TEXT | --prompt-file FILE)
+                            [--expected-output NAME:FORMAT ...] [--skip-check NAME ...]
+gemini-work-bridge pack     --src PATH ... --out DIR [--source-label L] [--window W]
+                            [--skip-check NAME ...]
+gemini-work-bridge status   JOB_ID [--rewake-after-minutes N [--max-wakes M]]
+gemini-work-bridge wait     JOB_ID [--poll-seconds N] [--timeout-minutes N]
+                            [--rewake-after-minutes N [--max-wakes M]]
+                            [--fetch --out DIR [--cleanup]]
+gemini-work-bridge wake     JOB_ID
+gemini-work-bridge fetch    JOB_ID --out DIR [--cleanup]
+gemini-work-bridge cleanup  JOB_ID
+gemini-work-bridge gc       [--older-than-days N]
+```
+
+```bash
+# --recipient is a group option, so it goes before `submit`
+gemini-work-bridge --recipient you+gemini-bridge@gmail.com submit \
+  --data-dir DIR --task-type TASK --prompt-file PROMPT
+```
+
+`submit` wakes the worker by Gmail. There is no built-in recipient: pass
+`--recipient`, or set `GEMINI_BRIDGE_WAKE_RECIPIENT`. Without either, `submit`
+exits 2 unless `--no-wake` is passed.
+
+## Pre-upload checks (`check`)
+
+`check` dry-runs the same bundle checks `submit` runs before uploading anything,
+and needs no credentials:
+
+- `unique-names` — file basenames are unique after flattening and case folding;
+- `manifest` — a `manifest.csv` or `*_manifest.csv` matches the files in its
+  scope (sibling folder named by its stem, e.g. `transcripts_manifest.csv` →
+  `transcripts/`, else its own folder, non-recursive). With a `name`/`file`/`path`
+  column it reports `missing` and `unlisted` files; without one it checks data
+  row count against file count;
+- `size` — the bundle is under 100 MB;
+- `secrets` — scans data files and prompt for GitHub tokens, `sk-` keys, AWS
+  keys, private key blocks (header + ≥64 base64 body chars, ignoring quoted
+  placeholders), and OAuth refresh tokens; findings report file and line, never
+  the matched text;
+- `outputs-named` — the prompt names each `--expected-output` file.
+
+A failed check prints one JSON object with `checks`, `failures` and `waived` and
+exits 1. `--skip-check NAME` (repeatable) waives a named check and records it in
+`waived`.
+
+## Packing raw files (`pack`)
+
+`pack` turns raw files into a flat `--out` data folder and needs no credentials:
+it copies every regular file under each `--src` to a deterministic unique name
+(colliding basenames become `<source_path>` joined with `__`, then `__2`, ...),
+writes `manifest.csv` (`name,source,window,size_bytes`), and runs `unique-names`,
+`manifest`, `size` and `secrets` (not `outputs-named`).
+
+`--out` must not exist or must be empty. `pack` prints one bounded JSON summary
+holding `state`, `out`, `manifest`, `files_total`, `total_bytes`, `checks`,
+`failures`, `waived`, `files` (up to 200, sorted by name) and `files_truncated`.
+Each file entry carries `name`, `source`, `size_bytes`, `kind`, `line_count` and
+a compact preview (CSV columns, JSONL keys, enum values for fields with 1–8
+distinct values, and up to 3 truncated sample lines). Previews stop at 32 KiB
+(`preview_omitted: true`), and `enums` / `samples` are omitted whenever `secrets`
+is not `pass`.
+
+## States and exit codes
+
+`status`, `wait` and `fetch` report one of five states:
+
+| State | Meaning |
+|---|---|
+| `not_found` | no `inbox/<job_id>/spec.json` — never submitted or already cleaned up |
+| `queued` | staged (`spec.json` present) but not claimed by the worker yet |
+| `running` | worker wrote `outbox/<job_id>/status.json` (claim) but not `result.json` yet |
+| `ok` / `error` | `result.json` is present and parsed (`result.json` is the commit marker) |
+
+Frozen exit codes:
+
+| Code | Meaning |
+|---|---|
+| `0` | `ok` result (`status`/`wait`/`fetch`), passing `check`/`pack`, or successful `submit`/`wake`/`cleanup`/`gc` |
+| `1` | `error` result, failed bundle check (`check`/`pack`), `wake` of a finished job, missing expected output on `fetch`, or transport/contract failure |
+| `2` | usage error (click) |
+| `3` | `queued` or `running` (`status`, or `wait` reaching its timeout — poll until exit code is no longer `3`) |
+| `4` | job not found (`status`/`wait`/`fetch`/`wake`) |
+
+A transport or contract failure prints `{"state": "error", "error": "<message>"}`
+(plus `job_id` when known) and exits 1. `fetch` exits 1 with `missing_outputs`
+if `result.json` is `ok` but an expected output from `spec.json` is missing.
+
+## Polling and fetching (`wait`)
+
+`wait` polls every `--poll-seconds` (default 20) until the job is `ok`, `error`
+or `not_found`, or until `--timeout-minutes` (default 30) passes. It accepts
+`--rewake-after-minutes` / `--max-wakes` and logs one progress line per poll to
+stderr. With `--fetch --out DIR` (a new or empty directory), an `ok` job's
+outputs are pulled in the same call (`--cleanup` deletes the Drive folders after
+a successful fetch) and the JSON adds `local_dir`, `result_path`, `outputs` (up
+to 100 metadata entries, never file bodies), `outputs_total` and
+`outputs_truncated`.
+
+## Zero-read agent workflow
+
+An agent can prepare, submit and collect a job without opening raw data files:
+
+1. `gemini-work-bridge pack --src RAW_DIR --out DATA_DIR` — flattens sources,
+   writes `manifest.csv`, checks for secrets, and prints a bounded schema summary.
+2. Write the job brief from that summary alone.
+3. `gemini-work-bridge check --data-dir DATA_DIR --prompt-file brief.md ...`
+4. `gemini-work-bridge submit --data-dir DATA_DIR --task-type TASK --prompt-file brief.md ...`
+5. `gemini-work-bridge wait JOB_ID --fetch --out OUT` — polls and pulls outputs
+   in one call; read `result_path` for summary and metrics.
+
+## Lost wakes and re-waking
+
+A Gemini scheduled task runs one job at a time and **drops** wakes that arrive
+while it is busy or during its observed ~20-minute cooldown after a run (see
+[worker-pool.md](worker-pool.md)). Recovery is caller-side:
+
+- Every wake is appended to `inbox/<job_id>/wakes.json` (caller-owned; the
+  worker never reads it, and `cleanup`/`gc` remove it with the job).
+- `gemini-work-bridge wake JOB_ID` re-sends the wake for a `queued` or `running`
+  job (exits 0 with the new `wakes` count, 4 if missing, 1 if finished).
+- `status --rewake-after-minutes N` (or `wait --rewake-after-minutes N`) re-wakes
+  a `queued` job once N minutes have elapsed since its last recorded wake, up to
+  `--max-wakes` (default 3; a `running` job is never re-woken).
+- When using multiple workers, pass the **same** `--recipient` on every `wake`,
+  `status --rewake-after-minutes` and `wait --rewake-after-minutes` call:
+
+  ```bash
+  gemini-work-bridge --recipient you+gemini-bridge-w2@gmail.com \
+    status JOB_ID --rewake-after-minutes 20
+  ```
+
+## Environment variables
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `GEMINI_BRIDGE_GOOGLE_CREDENTIALS` | all | path to the `authorized_user` OAuth JSON |
+| `GEMINI_BRIDGE_GOOGLE_CREDENTIALS_JSON` | all | the `authorized_user` OAuth JSON text itself, for scheduler secrets (never printed; use exactly one of the two credential forms) |
+| `GEMINI_BRIDGE_DRIVE_ROOT_ID` | all | Drive folder id of the bridge root (optional; resolve by name otherwise) |
+| `GEMINI_BRIDGE_DRIVE_ROOT_NAME` | all | bridge root folder name under My Drive (default `gemini-bridge`) |
+| `GEMINI_BRIDGE_WAKE_RECIPIENT` | `submit`, `wake`, re-wake | Gmail address for the wake ping (an alias such as `you+gemini-bridge@gmail.com` works) |
+
+<details>
+<summary>Legacy transports (SSH, SMTP)</summary>
+
+The SSH transport and SMTP wake are kept for backward compatibility. The Drive
+transport and Gmail wake are the default and need none of these.
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `GEMINI_BRIDGE_SSH_HOST` / `_USER` | `SshTransport` | ssh target when using the ssh transport |
+| `GEMINI_BRIDGE_SSH_PORT` / `_KEY_FILE` / `_KNOWN_HOSTS_FILE` | `SshTransport` | optional ssh settings |
+| `GEMINI_BRIDGE_REMOTE_ROOT` | `SshTransport` | remote root (default `~/gemini-bridge`) |
+| `GEMINI_BRIDGE_SMTP_HOST` / `_PORT` / `_USER` / `_PASSWORD` / `_RECIPIENT` | `send_wake` | SMTP wake settings |
+
+</details>
+
+## Wire compatibility
+
+`spec.json` and `result.json` use schema `1.0`, the wake subject is
+`[gemini-bridge] job:<job_id>`, and the Drive layout is
+`<root>/inbox/<job_id>/{data/*, spec.json last}` and
+`<root>/outbox/<job_id>/{outputs, result.json last}`. They are frozen so
+existing workers keep working. `outbox/<job_id>/status.json` (worker claim) and
+`inbox/<job_id>/wakes.json` (caller wake log) are additive files inside schema
+`1.0`.

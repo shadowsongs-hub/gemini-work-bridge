@@ -9,7 +9,7 @@
 
   <rect width="920" height="604" fill="#ffffff"/>
   <text x="460" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">gemini-work-bridge — Architecture</text>
-  <text x="460" y="47" text-anchor="middle" font-size="11.5" fill="#64748b">Drive = data plane · Gmail = wake · Gemini Spark = worker in your Gemini app</text>
+  <text x="460" y="47" text-anchor="middle" font-size="11.5" fill="#64748b">Drive = data plane · Gmail = wake · Gemini scheduled task = worker in your Gemini app</text>
 
   <!-- Callers zone -->
   <rect x="20" y="66" width="424" height="510" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/>
@@ -91,9 +91,9 @@
   <text x="585" y="323" text-anchor="middle" font-size="9.5" fill="#334155">subject:</text>
   <text x="585" y="338" text-anchor="middle" font-size="9.5" fill="#334155">[gemini-bridge] job:&lt;job_id&gt;</text>
 
-  <!-- Spark -->
+  <!-- Scheduled task -->
   <rect x="702" y="268" width="178" height="130" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
-  <text x="791" y="290" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#4c1d95">Gemini Spark task</text>
+  <text x="791" y="290" text-anchor="middle" font-size="12" font-weight="bold" fill="#4c1d95">Gemini scheduled task</text>
   <text x="791" y="306" text-anchor="middle" font-size="9.5" fill="#6d28d9">gemini.google.com · Gmail monitor</text>
   <text x="714" y="328" font-size="9.5" fill="#1e293b">• job_id from subject</text>
   <text x="714" y="344" font-size="9.5" fill="#1e293b">• read spec.json + data/</text>

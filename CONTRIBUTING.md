@@ -46,9 +46,9 @@ mood.
 `schema_version` (`1.0`), the wake subject `[gemini-bridge] job:<job_id>`, the
 Drive layout (`<root>/inbox/<job_id>/{data/*, spec.json last}` and
 `<root>/outbox/<job_id>/{outputs, result.json last}`) and the wake body text are
-frozen. Existing Gemini Spark monitors depend on them. Changing any of them
+frozen. Existing Gemini scheduled tasks depend on them. Changing any of them
 needs a schema bump and a matching change on the worker side, in the same
-change, with the worker prompt in `docs/spark-monitor-prompt.md` updated.
+change, with the worker prompt in `docs/worker-prompt.md` updated.
 
 ### No live Google calls in tests
 

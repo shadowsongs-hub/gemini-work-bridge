@@ -23,7 +23,7 @@
   <text x="580" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#92400e">Gmail</text>
   <text x="580" y="99" text-anchor="middle" font-size="10" fill="#b45309">you+gemini-bridge@gmail.com</text>
   <rect x="720" y="64" width="160" height="44" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
-  <text x="800" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#4c1d95">Gemini Spark task</text>
+  <text x="800" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#4c1d95">Gemini scheduled task</text>
   <text x="800" y="99" text-anchor="middle" font-size="10" fill="#6d28d9">cloud · Gmail monitor</text>
 
   <line x1="120" y1="108" x2="120" y2="536" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>
@@ -73,6 +73,6 @@
   <rect x="440" y="440" width="440" height="80" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="456" y="460" font-size="10.5" font-weight="bold" fill="#0f172a">Measured (2026-12-14)</text>
   <text x="456" y="478" font-size="10" fill="#334155">step 3 → step 6: 33–57 s small; 5.7–16 min at 77.6 MB</text>
-  <text x="456" y="494" font-size="10" fill="#334155">Spark trigger timing is approximate; caller enforces timeout_minutes</text>
+  <text x="456" y="494" font-size="10" fill="#334155">Trigger timing is approximate; caller enforces timeout_minutes</text>
   <text x="456" y="510" font-size="10" fill="#334155">Idempotent: a job whose result.json exists is skipped</text>
 </svg>

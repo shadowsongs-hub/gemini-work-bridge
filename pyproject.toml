@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "gemini-work-bridge"
 version = "0.1.1"
-description = "Delegate offline analytical and research jobs from your CLI, coding agent or scheduler to your Gemini app: Google Drive for data, a Gmail-triggered Gemini Spark task as the worker."
+description = "Delegate offline analytical and research jobs from your CLI, coding agent, or scheduler to your Gemini app: Google Drive for data, a Gmail-triggered Gemini scheduled task as the worker."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

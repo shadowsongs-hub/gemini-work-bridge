@@ -1,8 +1,8 @@
-# Spark monitor prompt
+# Worker prompt
 
-The worker side is a **Gemini Spark task** that watches your Gmail inbox and runs
-when the CLI wakes it. This page sets the task up and gives the standing prompt
-in one copyable block.
+The worker side is a **Gemini scheduled task** (under **Scheduled** in the Gemini
+app) that watches your Gmail inbox and runs when the CLI wakes it. This page sets
+the task up and gives the standing prompt in one copyable block.
 
 The subject, the Drive layout and the JSON schemas are a frozen wire contract
 (see `AGENTS.md`, "Wire compatibility rule"). A worker prompt that follows this
@@ -10,7 +10,7 @@ page keeps working until a schema bump.
 
 ## 1. Create the monitor
 
-In the Gemini app, create a scheduled task (a Spark task) with a Gmail trigger.
+In the Gemini app, create a scheduled task with a Gmail trigger.
 The app sets a Gmail trigger only through chat, not a form: ask for the task in
 a chat, with the filter, the Drive access and the standing prompt in one
 message (see "Create the task in chat" below). The trigger filter is:
@@ -39,7 +39,7 @@ message like this, with the standing prompt from section 2 between the BEGIN and
 END lines:
 
 ```text
-Create a new scheduled task (Spark task) with these settings. Do not change or
+Create a new scheduled task with these settings. Do not change or
 summarise the instructions; store them exactly as written between the BEGIN and
 END lines.
 
@@ -99,7 +99,7 @@ Your job:
    - state: "running" (the only value)
    - started_at: the current UTC time in ISO-8601, for example
      "2026-12-14T10:00:00Z"
-   - worker: the name of this Spark task (free text)
+   - worker: the name of this scheduled task (free text)
    - updated_at: null, or the same time as started_at
    For a long job, rewrite the SAME status.json every few minutes with a new
    updated_at and the same started_at. Overwrite the file in place; never create
@@ -153,7 +153,7 @@ in the outputs.
   rewrites the same file with a new `updated_at` on a long job, and on any
   failure writes `result.json` with `status: "error"` and a non-empty `error`.
   The prompt's first line names the version, so you can tell which version a
-  Spark task runs.
+  scheduled task runs.
 - **v2.1**: outputs are plain files. The worker must save every output
   as a plain CSV/JSON/JSONL/Markdown/text file named exactly as in
   `expected_outputs`, and never create a Google Doc or a Google Sheet for an

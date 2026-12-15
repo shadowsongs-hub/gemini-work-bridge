@@ -24,8 +24,8 @@ src/gemini_work_bridge/
   __main__.py        python -m gemini_work_bridge
 tests/               unit tests on fake Drive/Gmail services
 skills/gemini-bridge-job/  agent skill: job brief, bundle rules, checks
-docs/                usage-and-terms, spark-monitor-prompt, live-smoke-test,
-                     airflow, setup-guide
+docs/                setup-guide, cli-reference, python-api, worker-prompt,
+                     worker-pool, airflow, usage-and-terms, live-smoke-test
 docs/diagrams/       architecture, sequence and CLI walkthrough SVGs
 examples/eval-grading/  a runnable JSONL grading job
 .github/workflows/
@@ -58,7 +58,7 @@ uv run pre-commit run --all-files
 Drive layout (`<root>/inbox/<job_id>/{data/*, spec.json last}` and
 `<root>/outbox/<job_id>/{outputs, status.json, result.json last}`) and the wake
 body text are frozen. Never change them without a schema bump and a matching
-change to the worker side, because existing Gemini Spark monitors depend on
+change to the worker side, because existing Gemini scheduled tasks depend on
 them.
 
 `inbox/<job_id>/wakes.json` is a caller-owned wake log (`{"job_id", "wakes": [ISO

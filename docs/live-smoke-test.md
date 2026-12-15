@@ -1,8 +1,8 @@
 # Live smoke test
 
 A manual end-to-end test of the bridge against a real Google account and a real
-Spark task. It is **never run in CI**: it needs credentials, a live Spark monitor
-and a network round trip through Google. Unit tests use in-memory fakes instead.
+Gemini scheduled task. It is **never run in CI**: it needs credentials, a live
+scheduled task and a network round trip through Google. Unit tests use in-memory fakes instead.
 
 Run it after a change that touches the Wire contract, the Drive layout or the
 worker prompt, and before a release that changes those things.
@@ -16,8 +16,8 @@ worker prompt, and before a release that changes those things.
   scopes (see the README quickstart).
 - `GEMINI_BRIDGE_GOOGLE_CREDENTIALS` pointing at it, and
   `GEMINI_BRIDGE_WAKE_RECIPIENT` set to your alias.
-- The Spark Gmail monitor set up and turned on, following
-  [spark-monitor-prompt.md](spark-monitor-prompt.md). If you use a root folder
+- The Gemini scheduled task set up and turned on, following
+  [worker-prompt.md](worker-prompt.md). If you use a root folder
   name other than `gemini-bridge`, use it everywhere below.
 
 Create a small input file:
@@ -54,7 +54,7 @@ Note the `job_id` it prints and use it in the steps below.
 gemini-work-bridge status <job_id>
 ```
 
-Expected right after submit, before the Spark task claims the job: `"state":
+Expected right after submit, before the scheduled task claims the job: `"state":
 "queued"` and exit code **3**.
 
 ```json
@@ -64,7 +64,7 @@ Expected right after submit, before the Spark task claims the job: `"state":
 ## Step 3 — status is running
 
 When the task starts, it writes `outbox/<job_id>/status.json` to claim the job.
-Run `status` again within the first minute; the Spark task wakes quickly, so you
+Run `status` again within the first minute; the scheduled task wakes quickly, so you
 may see `running` on the first attempt or only on the second.
 
 ```bash

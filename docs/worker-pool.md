@@ -1,22 +1,22 @@
 # Worker pool
 
-A worker pool is several Gemini Spark tasks on one Google account. Each task is
+A worker pool is several Gemini scheduled tasks on one Google account. Each task is
 one worker. Use a pool to separate independent workloads or models — for
 example, one task per job type or per model. A pool is not a way to exceed the
 limits of your Google plan: the ~20-minute cooldown per task is an operational
-constraint of how Spark runs a task (see [usage-and-terms.md](usage-and-terms.md)).
+constraint of how Gemini runs scheduled tasks (see [usage-and-terms.md](usage-and-terms.md)).
 Each user brings their own credentials; do not run workers on your account for
 other people.
 
 This page sets up a pool, adds a worker to it, sends jobs across it and retires
 a worker. The single-worker setup is in
-[spark-monitor-prompt.md](spark-monitor-prompt.md).
+[worker-prompt.md](worker-prompt.md).
 
 ## How a pool works
 
 Every worker in a pool shares these:
 
-- the standing prompt from [spark-monitor-prompt.md](spark-monitor-prompt.md);
+- the standing prompt from [worker-prompt.md](worker-prompt.md);
 - the Drive root folder, by default `gemini-bridge`;
 - the Google account, which owns the Drive root and receives the wake email.
 
@@ -47,7 +47,7 @@ minutes.
 | Is the cooldown per worker or per account? | Per worker. A second worker ran a job 39 seconds after the first finished. | 2026-12-15 |
 | Does a wake reach only its own worker? | Yes, both ways. One job sent to each alias was run by that worker only. | 2026-12-15 |
 
-Not measured: the most Spark tasks one account may have, and how many runs a
+Not measured: the most scheduled tasks one account may have, and how many runs a
 day the Gemini app quota allows. Add workers one at a time and watch for
 failures.
 
@@ -83,7 +83,7 @@ Airflow Variable or a config file. The bridge does not store it.
 ## Set up a pool
 
 1. Set up worker 1 by the [Quickstart](../README.md#quickstart): credentials,
-   environment, the Spark task and a first job.
+   environment, the scheduled task and a first job.
 2. Add worker 2 and every later worker by "Add a worker" below.
 3. Put every alias in the caller's list.
 
@@ -94,8 +94,8 @@ Airflow Variable or a config file. The bridge does not store it.
 
 2. **Create the task in chat.** The Gemini app sets a Gmail trigger only through
    chat. Open a new chat with the model the worker should use, and send the
-   message from [spark-monitor-prompt.md, "Create the task in
-   chat"](spark-monitor-prompt.md#create-the-task-in-chat), with:
+   message from [worker-prompt.md, "Create the task in
+   chat"](worker-prompt.md#create-the-task-in-chat), with:
    - `Name:` the task name from step 1;
    - the filter `to:you+gemini-bridge-wN@gmail.com subject:"[gemini-bridge] job:"`;
    - the same Drive root as the other workers.

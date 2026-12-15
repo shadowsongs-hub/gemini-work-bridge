@@ -3,7 +3,7 @@
 ``status`` reports a job as ``queued``, ``running``, ``ok``, ``error`` or
 ``not_found``.
 
-A Spark worker drops a wake that arrives while it is busy, so the caller keeps
+A Gemini scheduled task drops a wake that arrives while it is busy, so the caller keeps
 a wake log, ``inbox/<job_id>/wakes.json``, and ``rewake_if_stale`` re-sends the
 wake for a job that stays ``queued`` (caller-side recovery). The worker never
 reads the log.

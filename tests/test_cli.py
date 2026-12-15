@@ -58,7 +58,7 @@ def _status_text(job_id="job-1"):
             "job_id": job_id,
             "state": "running",
             "started_at": datetime.now(UTC).isoformat(),
-            "worker": "spark-task-1",
+            "worker": "scheduled-task-1",
         }
     )
 
@@ -308,7 +308,7 @@ def test_cli_status_not_found_then_pending(tmp_path):
     assert set(running_payload) == STATUS_KEYS
     assert running_payload["state"] == "running"
     assert running_payload["started_at"] is not None
-    assert running_payload["worker"] == "spark-task-1"
+    assert running_payload["worker"] == "scheduled-task-1"
     assert isinstance(running_payload["age_seconds"], int)
     assert no_fetch.exit_code == EXIT_PENDING, no_fetch.output
     assert _last_json(no_fetch)["state"] == "running"
@@ -998,7 +998,7 @@ def test_cli_wait_times_out_at_deadline(tmp_path):
     assert payload["state"] == "running"
     assert payload["timed_out"] is True
     assert payload["started_at"] is not None
-    assert payload["worker"] == "spark-task-1"
+    assert payload["worker"] == "scheduled-task-1"
     assert payload["polls"] == 4
     assert payload["waited_seconds"] == 60
     assert clock.sleeps == [20.0, 20.0, 20.0]

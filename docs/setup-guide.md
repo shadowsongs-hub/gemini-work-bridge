@@ -2,12 +2,12 @@
 
 This guide sets up everything the bridge uses on the Google side: a Cloud
 project with the right APIs, an OAuth client, a minted `authorized_user`
-credential, the Gemini Spark task that acts as the worker, and a first job from
+credential, the Gemini scheduled task that acts as the worker, and a first job from
 `examples/eval-grading/`.
 
 ## 1. Before you start
 
-- A Google account that has the Gemini app, with Spark available in it.
+- A Google account with the Gemini app and **Scheduled** tasks available.
 - [`uv`](https://docs.astral.sh/uv/) installed, to run the minting script.
 - The package itself, from a checkout or from git
   (`uv tool install git+https://github.com/shadowsongs-hub/gemini-work-bridge@gemini-work-bridge-v<version>`).
@@ -117,25 +117,25 @@ export GEMINI_BRIDGE_WAKE_RECIPIENT="you+gemini-bridge@gmail.com"
 ```
 
 `GEMINI_BRIDGE_WAKE_RECIPIENT` is an alias on your own mailbox, so the wake
-message arrives in the account the Spark task watches. There is no built-in
+message arrives in the account the scheduled task watches. There is no built-in
 default. A scheduler that holds the credentials can pass the JSON text in
 `GEMINI_BRIDGE_GOOGLE_CREDENTIALS_JSON` instead of the path; use exactly one of
 the two forms.
 
-## 7. Spark task
+## 7. Scheduled task
 
-Create a scheduled Gemini Spark task in the Gemini app:
+Create a Gemini scheduled task in the Gemini app:
 
 1. Open a chat with the Gemini app.
 2. Send the message from
-   [spark-monitor-prompt.md, "Create the task in chat"](spark-monitor-prompt.md#create-the-task-in-chat),
+   [worker-prompt.md, "Create the task in chat"](worker-prompt.md#create-the-task-in-chat),
    with the trigger filter
    `to:you+gemini-bridge@gmail.com subject:"[gemini-bridge] job:"` and the full
    standing prompt from that page.
 3. Check what Gemini saved: the filter must name your alias exactly, and the
    instructions must be the full standing prompt, not a summary.
 
-![Scheduled Spark tasks in the Gemini app showing active workers and the saved v2.1 standing prompt](images/setup-spark-task.png)
+![Scheduled tasks in the Gemini app showing active workers and the saved v2.1 standing prompt](images/setup-scheduled-task.png)
 
 ## 8. Run the example
 
@@ -161,7 +161,7 @@ the job in Drive and sends the wake. `wait` polls until the job finishes and
 pulls the outputs into `out/`; read `result_path` for the summary and metrics.
 A pre-1.0 run usually finishes within a minute.
 
-![Completed eval-grading run in the Gemini app showing Drive links to status.json, grades.jsonl and result.json alongside the saved worker prompt](images/example-spark-run.png)
+![Completed eval-grading run in the Gemini app showing Drive links to status.json, grades.jsonl and result.json alongside the saved worker prompt](images/example-task-run.png)
 
 ## 9. Next
 

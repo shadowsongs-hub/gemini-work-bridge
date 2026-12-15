@@ -44,7 +44,7 @@ PAGE_STATUS = {
     "job_id": "20261213-retro-0042",
     "state": "running",
     "started_at": "2026-12-13T10:00:00Z",
-    "worker": "spark-task-1",
+    "worker": "scheduled-task-1",
 }
 
 
@@ -136,7 +136,7 @@ def test_contract_worker_status_parse_accepts_page_example(started_at, updated_a
     status = WorkerStatus.parse(json.dumps(payload), PAGE_STATUS["job_id"])
 
     assert status.state == "running"
-    assert status.worker == "spark-task-1"
+    assert status.worker == "scheduled-task-1"
     assert status.started_at.utcoffset().total_seconds() == 0
     if updated_at is None:
         assert status.updated_at is None

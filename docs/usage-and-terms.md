@@ -13,7 +13,7 @@ responsibility lies.
   the consent flow for.
 - **Gmail API** — the wake signal. `submit` sends one message to your own
   address with the subject `[gemini-bridge] job:<job_id>`.
-- **Gemini's own Spark scheduling** — the worker. A Spark task you set up fires
+- **Gemini scheduled tasks** — the worker. A scheduled task you set up fires
   on that subject, reads the spec and the data from Drive, does the job with the
   LLM, and writes the outputs and `result.json` back to Drive.
 
@@ -25,9 +25,9 @@ no browser automation, no page scraping and no private or unofficial endpoint.
 - It does not call the paid Gemini API, and it holds no Gemini credential. The
   LLM work happens inside your Gemini app, under your own Gemini app quota and
   limits.
-- It does not create, schedule or modify the Spark task for you. You set that up
+- It does not create, schedule or modify the scheduled task for you. You set that up
   in the Gemini app, following
-  [spark-monitor-prompt.md](spark-monitor-prompt.md).
+  [worker-prompt.md](worker-prompt.md).
 - It does not proxy your data anywhere else. Bytes move between your machine,
   your Drive and your Gemini app.
 
@@ -45,10 +45,10 @@ no browser automation, no page scraping and no private or unofficial endpoint.
 
 ## Several workers
 
-Running several Spark tasks (a worker pool) is for separating independent
+Running several scheduled tasks (a worker pool) is for separating independent
 workloads or models — for example, one task per job type or per model. The
-measured ~20-minute cooldown per task is an operational constraint of how Spark
-runs a task. It is not a rate limit to work around, and adding workers is not a
+measured ~20-minute cooldown per task is an operational constraint of how Gemini
+runs scheduled tasks. It is not a rate limit to work around, and adding workers is not a
 way to exceed the limits of your Google plan. See
 [worker-pool.md](worker-pool.md).
 
@@ -56,7 +56,7 @@ way to exceed the limits of your Google plan. See
 
 A personal Google account and a Google Workspace account are under different
 terms. On Workspace, your administrator's settings and your organisation's
-agreement govern Gemini and Spark, and may disable them. Check the terms of your
+agreement govern Gemini and scheduled tasks, and may disable them. Check the terms of your
 own plan before you send work data.
 
 ## Bring your own credentials (BYOC)
