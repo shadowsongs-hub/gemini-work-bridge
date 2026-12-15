@@ -68,7 +68,7 @@ Use a Gmail `+` alias on your own mailbox so wake pings stay isolated from your
 main inbox. For orchestrators/CI secrets, pass the raw JSON text in
 `GEMINI_BRIDGE_GOOGLE_CREDENTIALS_JSON` instead of the path (set exactly one).
 
-## 3. Gemini scheduled task
+## 3. Gemini scheduled task (1 or more workers)
 
 The Gemini app currently creates Gmail-triggered scheduled tasks only through
 chat (not a form). Open a new chat and send the setup message from
@@ -77,6 +77,12 @@ chat (not a form). Open a new chat and send the setup message from
 - **Trigger filter:** `to:you+gemini-bridge@gmail.com subject:"[gemini-bridge] job:"`
 - **Drive access:** read/write + create files in `My Drive/gemini-bridge`
 - **Instructions:** the full standing prompt v2.1 (confirm Gemini did not summarize it)
+
+**Adding more workers (parallel jobs or separate models):** open a new chat per
+worker with its own Gmail `+` alias (e.g. `you+gemini-bridge-w2@gmail.com`,
+`you+gemini-bridge-w3@gmail.com`) and the same Drive root, then route jobs to
+it via `submit --recipient you+gemini-bridge-w2@gmail.com` (see
+[worker-pool.md](worker-pool.md) for cooldown and capacity details).
 
 ![Scheduled tasks in the Gemini app showing active workers and the saved v2.1 standing prompt](images/setup-scheduled-task.png)
 

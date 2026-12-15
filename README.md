@@ -50,7 +50,7 @@ pipx install git+https://github.com/shadowsongs-hub/gemini-work-bridge@gemini-wo
    export GEMINI_BRIDGE_GOOGLE_CREDENTIALS="$HOME/.config/gemini-bridge/credentials.json"
    export GEMINI_BRIDGE_WAKE_RECIPIENT="you+gemini-bridge@gmail.com"
    ```
-3. **Create a Gemini scheduled task in chat** watching `to:<your alias> subject:"[gemini-bridge] job:"` with the copyable standing prompt in [docs/worker-prompt.md](docs/worker-prompt.md).
+3. **Create one or more Gemini scheduled tasks in chat** watching `to:<your alias> subject:"[gemini-bridge] job:"` with the copyable standing prompt in [docs/worker-prompt.md](docs/worker-prompt.md). To run jobs in parallel or use different models, repeat in a separate chat with another `+` alias (e.g. `you+gemini-bridge-w2@gmail.com`) and target it via `--recipient` — see [docs/worker-pool.md](docs/worker-pool.md).
 4. **Run the example job:**
    ```bash
    gemini-work-bridge submit \
