@@ -1,5 +1,6 @@
 # gemini-work-bridge
 
+[![PyPI](https://img.shields.io/pypi/v/gemini-work-bridge)](https://pypi.org/project/gemini-work-bridge/)
 [![CI](https://github.com/shadowsongs-hub/gemini-work-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/shadowsongs-hub/gemini-work-bridge/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -37,9 +38,9 @@ batch orchestrator to your Gemini app — **Google Drive** for data, a
 ### Install
 
 ```bash
-uv tool install git+https://github.com/shadowsongs-hub/gemini-work-bridge
-# or with pipx:
-pipx install git+https://github.com/shadowsongs-hub/gemini-work-bridge
+uv tool install gemini-work-bridge
+# or with pipx / pip:
+pipx install gemini-work-bridge
 ```
 
 ### 4-step setup

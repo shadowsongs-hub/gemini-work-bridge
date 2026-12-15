@@ -9,8 +9,7 @@ worker prompt, and before a release that changes those things.
 
 ## Prerequisites
 
-- The package installed (`uv tool install
-  git+https://github.com/shadowsongs-hub/gemini-work-bridge@gemini-work-bridge-v<version>`,
+- The package installed (`uv tool install gemini-work-bridge`,
   or a checkout with `uv sync --group dev`).
 - An `authorized_user` credentials JSON with the `drive` and `gmail.send`
   scopes (see the README quickstart).
