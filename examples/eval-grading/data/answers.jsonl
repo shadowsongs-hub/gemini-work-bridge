@@ -1,0 +1,6 @@
+{"id": "q1", "question": "What is the capital of France?", "reference": "Paris", "candidate": "Paris"}
+{"id": "q2", "question": "What is 12 multiplied by 8?", "reference": "96", "candidate": "96"}
+{"id": "q3", "question": "Which planet is known as the Red Planet?", "reference": "Mars", "candidate": "Mars, because of iron oxide on its surface"}
+{"id": "q4", "question": "Who wrote the play Romeo and Juliet?", "reference": "William Shakespeare", "candidate": "Charles Dickens"}
+{"id": "q5", "question": "What is the boiling point of water at sea level in degrees Celsius?", "reference": "100", "candidate": "90"}
+{"id": "q6", "question": "What does the HTTP status code 404 mean?", "reference": "Not Found", "candidate": "Not Found"}

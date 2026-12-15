@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in the CLI, the Python API or the docs does not behave as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issues:** do not open an issue. Report them privately, as
+        described in [`SECURITY.md`](../blob/main/SECURITY.md).
+
+        Do not paste credentials, tokens or personal email addresses.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `gemini-work-bridge --version`, or the release tag you installed.
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command run
+      description: The exact command, with credentials and addresses removed.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: exit-code
+    attributes:
+      label: Exit code
+      description: The exit code of the command (`echo $?`).
+      placeholder: "1"
+    validations:
+      required: true
+  - type: textarea
+    id: stdout-json
+    attributes:
+      label: Last stdout JSON line
+      description: Every command prints one JSON object on its last stdout line. Paste it, with values that are sensitive removed.
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw instead, including relevant stderr lines.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I removed credentials, tokens and email addresses from this report.
+          required: true

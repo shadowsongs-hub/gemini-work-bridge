@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 604" font-family="Helvetica, Arial, sans-serif" font-size="12" role="img" aria-label="gemini-work-bridge — Architecture">
+  <title>gemini-work-bridge — Architecture</title>
+  <defs>
+    <marker id="a2-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/></marker>
+    <marker id="a2-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#d97706"/></marker>
+    <marker id="a2-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#059669"/></marker>
+    <marker id="a2-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7c3aed"/></marker>
+  </defs>
+
+  <rect width="920" height="604" fill="#ffffff"/>
+  <text x="460" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">gemini-work-bridge — Architecture</text>
+  <text x="460" y="47" text-anchor="middle" font-size="11.5" fill="#64748b">Drive = data plane · Gmail = wake · Gemini Spark = worker in your Gemini app</text>
+
+  <!-- Callers zone -->
+  <rect x="20" y="66" width="424" height="510" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="36" y="88" font-size="12" font-weight="bold" fill="#334155">Callers (CLI / Coding Agents / Airflow)</text>
+
+  <!-- Interactive agent session -->
+  <rect x="40" y="96" width="360" height="44" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.3"/>
+  <text x="220" y="114" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Interactive agent session</text>
+  <text x="220" y="130" text-anchor="middle" font-size="10" fill="#475569">Coding agent · decides what to delegate</text>
+  <line x1="70" y1="140" x2="70" y2="170" stroke="#2563eb" stroke-width="1.4" marker-end="url(#a2-blue)"/>
+  <text x="78" y="159" font-size="9.5" fill="#1d4ed8">trigger a defined DAG (REST API)</text>
+  <line x1="372" y1="140" x2="372" y2="170" stroke="#7c3aed" stroke-width="1.4" marker-end="url(#a2-purple)"/>
+  <text x="364" y="159" text-anchor="end" font-size="9.5" fill="#6d28d9">run an ad-hoc job</text>
+  <g transform="translate(0,70)">
+  <!-- Airflow -->
+  <rect x="36" y="104" width="194" height="104" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+  <text x="133" y="126" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e3a8a">Airflow 3.x</text>
+  <text x="133" y="142" text-anchor="middle" font-size="10" fill="#1d4ed8">one DAG per job type</text>
+  <text x="48" y="164" font-size="10" fill="#1e293b">• BashOperator · submit</text>
+  <text x="48" y="180" font-size="10" fill="#1e293b">• BashSensor · status (reschedule)</text>
+  <text x="48" y="196" font-size="10" fill="#1e293b">• BashOperator · fetch</text>
+
+  <!-- CLI -->
+  <rect x="244" y="104" width="188" height="104" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+  <text x="338" y="126" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#4c1d95">gemini-work-bridge CLI</text>
+  <text x="338" y="142" text-anchor="middle" font-size="10" fill="#6d28d9">the one interface · agents + Airflow</text>
+  <text x="256" y="164" font-size="10" fill="#1e293b">• submit (returns at once)</text>
+  <text x="256" y="180" font-size="10" fill="#1e293b">• status: queued·running·ok·error</text>
+  <text x="256" y="196" font-size="10" fill="#1e293b">• fetch · cleanup · gc</text>
+
+  <!-- arrows down to library -->
+  <line x1="230" y1="156" x2="242" y2="156" stroke="#7c3aed" stroke-width="1.4" marker-end="url(#a2-purple)"/>
+  <line x1="338" y1="208" x2="338" y2="252" stroke="#475569" stroke-width="1.3"/>
+
+  <!-- Library -->
+  <rect x="40" y="252" width="360" height="164" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+  <text x="220" y="274" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#064e3b">gemini-work-bridge package</text>
+  <text x="220" y="290" text-anchor="middle" font-size="10" fill="#047857">PyPI / git · agent skill</text>
+  <rect x="56" y="304" width="160" height="46" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="136" y="323" text-anchor="middle" font-size="11" font-weight="bold" fill="#064e3b">GeminiBridgeClient</text>
+  <text x="136" y="339" text-anchor="middle" font-size="9.5" fill="#334155">submit · wake · poll · fetch · gc</text>
+  <rect x="226" y="304" width="160" height="46" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="306" y="323" text-anchor="middle" font-size="11" font-weight="bold" fill="#064e3b">Job contract 1.0</text>
+  <text x="306" y="339" text-anchor="middle" font-size="9.5" fill="#334155">spec · status · result.json</text>
+  <rect x="56" y="358" width="160" height="46" rx="6" fill="#ffffff" stroke="#2563eb"/>
+  <text x="136" y="377" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">DriveTransport</text>
+  <text x="136" y="393" text-anchor="middle" font-size="9.5" fill="#334155">slim google_api layer</text>
+  <rect x="226" y="358" width="160" height="46" rx="6" fill="#ffffff" stroke="#d97706"/>
+  <text x="306" y="377" text-anchor="middle" font-size="11" font-weight="bold" fill="#92400e">GmailWake</text>
+  <text x="306" y="393" text-anchor="middle" font-size="9.5" fill="#334155">Gmail API messages.send</text>
+
+  <!-- Credential -->
+  <rect x="40" y="436" width="360" height="48" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.1"/>
+  <text x="220" y="456" text-anchor="middle" font-size="11" font-weight="bold" fill="#9a3412">User OAuth token (authorized_user)</text>
+  <text x="220" y="472" text-anchor="middle" font-size="9.5" fill="#7c2d12">your Desktop OAuth client · scopes drive + gmail.send · revoke to stop</text>
+
+  </g>
+
+  <!-- Google zone -->
+  <rect x="480" y="66" width="420" height="510" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="496" y="88" font-size="12" font-weight="bold" fill="#713f12">Your Google account (you@gmail.com)</text>
+
+  <!-- Drive -->
+  <rect x="500" y="104" width="380" height="124" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+  <text x="690" y="126" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e3a8a">Google Drive — My Drive/gemini-bridge/</text>
+  <rect x="516" y="140" width="170" height="76" rx="6" fill="#ffffff" stroke="#2563eb"/>
+  <text x="601" y="159" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">inbox/&lt;job_id&gt;/</text>
+  <text x="601" y="177" text-anchor="middle" font-size="9.5" fill="#334155">data/* first</text>
+  <text x="601" y="193" text-anchor="middle" font-size="9.5" fill="#334155">spec.json LAST</text>
+  <rect x="696" y="140" width="170" height="76" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="781" y="159" text-anchor="middle" font-size="11" font-weight="bold" fill="#064e3b">outbox/&lt;job_id&gt;/</text>
+  <text x="781" y="177" text-anchor="middle" font-size="9.5" fill="#334155">expected outputs first</text>
+  <text x="781" y="193" text-anchor="middle" font-size="9.5" fill="#334155">result.json LAST</text>
+
+  <!-- Gmail -->
+  <rect x="494" y="268" width="182" height="84" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+  <text x="585" y="290" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#92400e">Gmail</text>
+  <text x="585" y="308" text-anchor="middle" font-size="9.5" fill="#334155">to: you+gemini-bridge@gmail.com</text>
+  <text x="585" y="323" text-anchor="middle" font-size="9.5" fill="#334155">subject:</text>
+  <text x="585" y="338" text-anchor="middle" font-size="9.5" fill="#334155">[gemini-bridge] job:&lt;job_id&gt;</text>
+
+  <!-- Spark -->
+  <rect x="702" y="268" width="178" height="130" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+  <text x="791" y="290" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#4c1d95">Gemini Spark task</text>
+  <text x="791" y="306" text-anchor="middle" font-size="9.5" fill="#6d28d9">gemini.google.com · Gmail monitor</text>
+  <text x="714" y="328" font-size="9.5" fill="#1e293b">• job_id from subject</text>
+  <text x="714" y="344" font-size="9.5" fill="#1e293b">• read spec.json + data/</text>
+  <text x="714" y="360" font-size="9.5" fill="#1e293b">• run the job in your Gemini app</text>
+  <text x="714" y="376" font-size="9.5" fill="#1e293b">• write outputs to Drive</text>
+  <text x="714" y="390" font-size="9.5" fill="#1e293b">• never replies by email</text>
+
+  <!-- Flow arrows -->
+  <!-- 1 upload -->
+  <path d="M400 390 L440 390 L440 178 L512 178" fill="none" stroke="#2563eb" stroke-width="1.6" marker-end="url(#a2-blue)"/>
+  <circle cx="440" cy="284" r="10" fill="#2563eb"/><text x="440" y="288" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">1</text>
+  <!-- 2 wake -->
+  <path d="M400 460 L460 460 L460 310 L492 310" fill="none" stroke="#d97706" stroke-width="1.6" marker-end="url(#a2-amber)"/>
+  <circle cx="460" cy="386" r="10" fill="#d97706"/><text x="460" y="390" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">2</text>
+  <!-- 3 trigger -->
+  <line x1="676" y1="310" x2="698" y2="310" stroke="#d97706" stroke-width="1.6" marker-end="url(#a2-amber)"/>
+  <circle cx="688" cy="292" r="10" fill="#d97706"/><text x="688" y="296" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">3</text>
+  <!-- 4 read -->
+  <path d="M740 268 C 720 248, 640 240, 610 216" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#a2-purple)"/>
+  <circle cx="680" cy="246" r="10" fill="#7c3aed"/><text x="680" y="250" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">4</text>
+  <!-- 5 write -->
+  <line x1="820" y1="268" x2="800" y2="216" stroke="#059669" stroke-width="1.6" marker-end="url(#a2-green)"/>
+  <circle cx="830" cy="246" r="10" fill="#059669"/><text x="830" y="250" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">5</text>
+  <!-- 6 poll/fetch -->
+  <path d="M866 196 L892 196 L892 590 L470 590 L470 475 L404 475" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a2-green)"/>
+  <circle cx="680" cy="590" r="10" fill="#059669"/><text x="680" y="594" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">6</text>
+  <!-- Legend -->
+  <text x="500" y="422" font-size="10" fill="#334155"><tspan font-weight="bold">1</tspan> stage job · <tspan font-weight="bold">2</tspan> send wake email · <tspan font-weight="bold">3</tspan> monitor fires</text>
+  <text x="500" y="438" font-size="10" fill="#334155"><tspan font-weight="bold">4</tspan> read job · <tspan font-weight="bold">5</tspan> write results · <tspan font-weight="bold">6</tspan> poll result.json, fetch, clean up</text>
+  <text x="500" y="456" font-size="10" fill="#64748b">Measured wake → result: 33–57 s small jobs; 5.7–16 min for a 77.6 MB job</text>
+</svg>

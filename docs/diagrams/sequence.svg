@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="Helvetica, Arial, sans-serif" font-size="12" role="img" aria-label="gemini-work-bridge — Job Sequence">
+  <title>gemini-work-bridge — Job Sequence</title>
+  <defs>
+    <marker id="s2-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/></marker>
+    <marker id="s2-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#d97706"/></marker>
+    <marker id="s2-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#059669"/></marker>
+    <marker id="s2-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7c3aed"/></marker>
+    <marker id="s2-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#475569"/></marker>
+  </defs>
+
+  <rect width="920" height="560" fill="#ffffff"/>
+  <text x="460" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">gemini-work-bridge — Job Sequence</text>
+  <text x="460" y="47" text-anchor="middle" font-size="11.5" fill="#64748b">Commit markers: spec.json last on the way in, result.json last on the way out · caller owns timeout, fetch and cleanup</text>
+
+  <!-- Lifelines x = 120, 340, 580, 800 -->
+  <rect x="40" y="64" width="160" height="44" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="120" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e3a8a">Caller</text>
+  <text x="120" y="99" text-anchor="middle" font-size="10" fill="#1d4ed8">gemini-work-bridge CLI</text>
+  <rect x="260" y="64" width="160" height="44" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="340" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e3a8a">Google Drive</text>
+  <text x="340" y="99" text-anchor="middle" font-size="10" fill="#1d4ed8">My Drive/gemini-bridge</text>
+  <rect x="486" y="64" width="188" height="44" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+  <text x="580" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#92400e">Gmail</text>
+  <text x="580" y="99" text-anchor="middle" font-size="10" fill="#b45309">you+gemini-bridge@gmail.com</text>
+  <rect x="720" y="64" width="160" height="44" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="800" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#4c1d95">Gemini Spark task</text>
+  <text x="800" y="99" text-anchor="middle" font-size="10" fill="#6d28d9">cloud · Gmail monitor</text>
+
+  <line x1="120" y1="108" x2="120" y2="536" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="340" y1="108" x2="340" y2="536" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="580" y1="108" x2="580" y2="536" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="800" y1="108" x2="800" y2="536" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- 1 -->
+  <line x1="120" y1="140" x2="336" y2="140" stroke="#2563eb" stroke-width="1.5" marker-end="url(#s2-blue)"/>
+  <text x="228" y="132" text-anchor="middle" font-size="10.5" fill="#1e293b">1. upload inbox/&lt;id&gt;/data/*, pre-create outbox/&lt;id&gt;/</text>
+  <!-- 2 -->
+  <line x1="120" y1="174" x2="336" y2="174" stroke="#2563eb" stroke-width="1.5" marker-end="url(#s2-blue)"/>
+  <text x="228" y="166" text-anchor="middle" font-size="10.5" fill="#1e293b">2. upload spec.json LAST</text>
+  <!-- 3 -->
+  <line x1="120" y1="210" x2="576" y2="210" stroke="#d97706" stroke-width="1.5" marker-end="url(#s2-amber)"/>
+  <text x="348" y="202" text-anchor="middle" font-size="10.5" fill="#1e293b">3. Gmail API send — subject "[gemini-bridge] job:&lt;id&gt;"</text>
+  <!-- 4 -->
+  <line x1="580" y1="246" x2="796" y2="246" stroke="#d97706" stroke-width="1.5" marker-end="url(#s2-amber)"/>
+  <text x="688" y="238" text-anchor="middle" font-size="10.5" fill="#1e293b">4. filter match fires the task</text>
+  <!-- 5 -->
+  <line x1="800" y1="282" x2="344" y2="282" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#s2-purple)"/>
+  <text x="572" y="274" text-anchor="middle" font-size="10.5" fill="#1e293b">5. read spec + data/, write status.json (claim)</text>
+  <!-- work -->
+  <rect x="740" y="296" width="120" height="40" rx="5" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="800" y="313" text-anchor="middle" font-size="10" fill="#4c1d95">run the prompt</text>
+  <text x="800" y="327" text-anchor="middle" font-size="10" fill="#4c1d95">in your Gemini app</text>
+  <!-- 6 -->
+  <line x1="800" y1="356" x2="344" y2="356" stroke="#059669" stroke-width="1.5" marker-end="url(#s2-green)"/>
+  <text x="572" y="348" text-anchor="middle" font-size="10.5" fill="#1e293b">6. write outputs, then result.json LAST (error result on failure)</text>
+
+  <!-- poll loop -->
+  <rect x="60" y="376" width="320" height="64" rx="6" fill="none" stroke="#475569" stroke-dasharray="5 3"/>
+  <text x="72" y="392" font-size="10" font-weight="bold" fill="#475569">loop · CLI status (BashSensor reschedule)</text>
+  <line x1="120" y1="410" x2="336" y2="410" stroke="#475569" stroke-width="1.3" marker-end="url(#s2-slate)"/>
+  <text x="228" y="404" text-anchor="middle" font-size="10" fill="#1e293b">7. status.json / result.json?</text>
+  <line x1="340" y1="430" x2="124" y2="430" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#s2-slate)"/>
+  <text x="228" y="425" text-anchor="middle" font-size="10" fill="#64748b">queued·running (3) / ok (0) / error (1)</text>
+
+  <!-- 8 -->
+  <line x1="120" y1="470" x2="336" y2="470" stroke="#059669" stroke-width="1.5" marker-end="url(#s2-green)"/>
+  <text x="228" y="462" text-anchor="middle" font-size="10.5" fill="#1e293b">8. download outbox/&lt;id&gt;/*</text>
+  <!-- 9 -->
+  <line x1="120" y1="504" x2="336" y2="504" stroke="#059669" stroke-width="1.5" marker-end="url(#s2-green)"/>
+  <text x="228" y="496" text-anchor="middle" font-size="10.5" fill="#1e293b">9. delete inbox + outbox job folders</text>
+
+  <!-- timing note -->
+  <rect x="440" y="440" width="440" height="80" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="456" y="460" font-size="10.5" font-weight="bold" fill="#0f172a">Measured (2026-12-14)</text>
+  <text x="456" y="478" font-size="10" fill="#334155">step 3 → step 6: 33–57 s small; 5.7–16 min at 77.6 MB</text>
+  <text x="456" y="494" font-size="10" fill="#334155">Spark trigger timing is approximate; caller enforces timeout_minutes</text>
+  <text x="456" y="510" font-size="10" fill="#334155">Idempotent: a job whose result.json exists is skipped</text>
+</svg>

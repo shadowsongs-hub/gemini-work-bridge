@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 740" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" role="img" aria-label="gemini-work-bridge CLI walkthrough: check, submit, status and fetch on examples/eval-grading/">
+  <title>gemini-work-bridge — CLI walkthrough</title>
+  <rect width="920" height="740" fill="#ffffff"/>
+  <text x="40" y="34" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f172a">gemini-work-bridge — CLI walkthrough</text>
+  <text x="40" y="54" font-family="Helvetica, Arial, sans-serif" font-size="11.5" fill="#64748b">check → submit → status (queued → running → ok) → fetch, run on examples/eval-grading/</text>
+  <rect x="20" y="72" width="880" height="647" rx="10" fill="#0f172a"/>
+  <rect x="20" y="72" width="880" height="26" rx="10" fill="#1e293b"/>
+  <circle cx="40" cy="85" r="4.5" fill="#ef4444"/><circle cx="56" cy="85" r="4.5" fill="#f59e0b"/><circle cx="72" cy="85" r="4.5" fill="#22c55e"/>
+  <text x="460" y="89" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#94a3b8">terminal</text>
+  <text x="46" y="126" font-size="11" xml:space="preserve"><tspan fill="#34d399">$</tspan><tspan fill="#e2e8f0"> gemini-work-bridge check --data-dir examples/eval-grading/data \</tspan></text>
+  <text x="46" y="147" font-size="11" fill="#cbd5e1" xml:space="preserve">  --prompt-file examples/eval-grading/prompt.md --expected-output grades.jsonl:jsonl</text>
+  <text x="46" y="168" font-size="11" fill="#cbd5e1" xml:space="preserve">{"state": "ok", "checks": {"unique-names": "pass", …}, "failures": [], "waived": []}</text>
+  <text x="46" y="189" font-size="11" fill="#64748b" xml:space="preserve"># exit 0</text>
+  <text x="46" y="231" font-size="11" xml:space="preserve"><tspan fill="#34d399">$</tspan><tspan fill="#e2e8f0"> gemini-work-bridge submit --data-dir examples/eval-grading/data --task-type eval-grading \</tspan></text>
+  <text x="46" y="252" font-size="11" fill="#cbd5e1" xml:space="preserve">  --prompt-file examples/eval-grading/prompt.md --expected-output grades.jsonl:jsonl</text>
+  <text x="46" y="273" font-size="11" fill="#cbd5e1" xml:space="preserve">{"job_id": "20261214-eval-grading-1a2b3c4d", "state": "staged", "woken": true, "waived": []}</text>
+  <text x="46" y="294" font-size="11" fill="#64748b" xml:space="preserve"># exit 0</text>
+  <text x="46" y="336" font-size="11" xml:space="preserve"><tspan fill="#34d399">$</tspan><tspan fill="#e2e8f0"> gemini-work-bridge status 20261214-eval-grading-1a2b3c4d</tspan></text>
+  <text x="46" y="357" font-size="11" fill="#cbd5e1" xml:space="preserve">{"job_id": "20261214-eval-grading-1a2b3c4d", "state": "queued", "summary": "", "error": null, …}</text>
+  <text x="46" y="378" font-size="11" fill="#64748b" xml:space="preserve"># exit 3  (queued: still waiting)</text>
+  <text x="46" y="420" font-size="11" xml:space="preserve"><tspan fill="#34d399">$</tspan><tspan fill="#e2e8f0"> gemini-work-bridge status 20261214-eval-grading-1a2b3c4d</tspan></text>
+  <text x="46" y="441" font-size="11" fill="#cbd5e1" xml:space="preserve">{"job_id": "20261214-eval-grading-1a2b3c4d", "state": "running", "started_at": "2026-12-14T10:00:00+00:00", …}</text>
+  <text x="46" y="462" font-size="11" fill="#cbd5e1" xml:space="preserve">  … "worker": "Eval grading worker", "age_seconds": 12}</text>
+  <text x="46" y="483" font-size="11" fill="#64748b" xml:space="preserve"># exit 3  (running: the worker claimed the job)</text>
+  <text x="46" y="525" font-size="11" xml:space="preserve"><tspan fill="#34d399">$</tspan><tspan fill="#e2e8f0"> gemini-work-bridge status 20261214-eval-grading-1a2b3c4d</tspan></text>
+  <text x="46" y="546" font-size="11" fill="#cbd5e1" xml:space="preserve">{"job_id": "20261214-eval-grading-1a2b3c4d", "state": "ok", "summary": "Graded 2 rows.", "error": null, …}</text>
+  <text x="46" y="567" font-size="11" fill="#64748b" xml:space="preserve"># exit 0  (ok: result.json is written)</text>
+  <text x="46" y="609" font-size="11" xml:space="preserve"><tspan fill="#34d399">$</tspan><tspan fill="#e2e8f0"> gemini-work-bridge fetch 20261214-eval-grading-1a2b3c4d --out out/</tspan></text>
+  <text x="46" y="630" font-size="11" fill="#cbd5e1" xml:space="preserve">{"schema_version": "1.0", "job_id": "20261214-eval-grading-1a2b3c4d", "status": "ok", …}</text>
+  <text x="46" y="651" font-size="11" fill="#cbd5e1" xml:space="preserve">  … "summary": "Graded 2 rows.", "metrics": {"rows": 2},</text>
+  <text x="46" y="672" font-size="11" fill="#cbd5e1" xml:space="preserve">  … "artifacts": [{"name": "grades.jsonl", …}], "local_dir": "out/"}</text>
+  <text x="46" y="693" font-size="11" fill="#64748b" xml:space="preserve"># exit 0  (outputs are in out/)</text>
+</svg>

@@ -1,0 +1,104 @@
+name: publish-pypi
+
+# Publishes gemini-work-bridge to public PyPI via Trusted Publishing (OIDC) when
+# the version in pyproject.toml is not yet published. Re-running on a push with no
+# version bump is a safe no-op.
+#
+# OFF BY DEFAULT. The repository variable `PYPI_PUBLISH_ENABLED` is unset, so the
+# `build` job never runs. Enable public PyPI publishing when ready:
+#
+#   1. Create the PyPI Trusted Publisher for `shadowsongs-hub/gemini-work-bridge`
+#      with workflow `publish-pypi.yml` and environment `pypi`.
+#   2. Set the repository variable `PYPI_PUBLISH_ENABLED=true`.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.PYPI_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.check.outputs.should_publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check whether current version is already published on PyPI
+        id: check
+        run: |
+          python3 - <<'PY'
+          import os, tomllib, urllib.error, urllib.request
+
+          with open("pyproject.toml", "rb") as f:
+              project = tomllib.load(f)["project"]
+          name = project["name"]
+          version = project["version"]
+          url = f"https://pypi.org/pypi/{name}/{version}/json"
+          already = False
+          try:
+              with urllib.request.urlopen(url, timeout=10) as resp:
+                  already = resp.status == 200
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={version}\n")
+              out.write(f"should_publish={'false' if already else 'true'}\n")
+          print(f"{name} {version}: already_published_on_pypi={already}")
+          PY
+
+      - name: Test before publish
+        if: steps.check.outputs.should_publish == 'true'
+        run: |
+          uv sync --group dev
+          uv run ruff check
+          uv run ruff format --check
+          uv run pytest
+
+      - name: Build wheel and sdist
+        if: steps.check.outputs.should_publish == 'true'
+        run: uv build --out-dir dist
+
+      - name: Upload build artifacts
+        if: steps.check.outputs.should_publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+  publish-pypi:
+    needs: build
+    if: needs.build.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/gemini-work-bridge
+    permissions:
+      id-token: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
