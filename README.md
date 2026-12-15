@@ -8,8 +8,8 @@ Delegate offline analytical and research jobs from your CLI, coding agent, or
 batch orchestrator to your Gemini app — **Google Drive** for data, a
 **Gmail-triggered Gemini scheduled task** as the worker.
 
-> First-party Google Drive & Gmail APIs only (no browser automation or scraping).
-> Independent project, not affiliated with Google. See [docs/usage-and-terms.md](docs/usage-and-terms.md).
+> **Personal use only** — built for individual workflows on your own Google account (bring your own OAuth credentials; not for commercial, team-shared, or multi-tenant services).
+> First-party Google Drive & Gmail APIs only (no browser automation or scraping). Independent project, not affiliated with Google. See [docs/usage-and-terms.md](docs/usage-and-terms.md).
 
 ![Architecture: callers stage a job in Google Drive, a Gmail wake fires the Gemini scheduled task, and the caller fetches the result](docs/diagrams/architecture.svg)
 
@@ -20,7 +20,7 @@ batch orchestrator to your Gemini app — **Google Drive** for data, a
 | Offline analytical, grading, parsing, or research batches | Realtime or sub-minute interactive answers |
 | High-token workloads where minutes of latency are fine | Strict SLAs or high-concurrency production APIs |
 | Offloading heavy analysis from coding agents to your Gemini app | Regulated data not cleared for your Gemini plan |
-| Personal/individual workflows (each user brings their own OAuth token) | Multi-tenant sharing of one account across users |
+| Personal, individual workflows on your own Google account (BYOC) | Commercial, team-shared, or multi-tenant services |
 
 ## See it in action
 

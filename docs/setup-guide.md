@@ -1,9 +1,10 @@
 # Setup guide
 
-Assumes a developer environment with [`uv`](https://docs.astral.sh/uv/) and a
-Google account with **Scheduled** tasks available in the Gemini app. Each user
-brings their own OAuth credentials (BYOC — see
-[usage-and-terms.md](usage-and-terms.md)).
+**Personal use only.** Assumes a developer environment with
+[`uv`](https://docs.astral.sh/uv/) and your own Google account with
+**Scheduled** tasks available in the Gemini app. Each user brings their own
+OAuth credentials (BYOC — do not share tokens or run this as a team/multi-user
+service; see [usage-and-terms.md](usage-and-terms.md)).
 
 ## 1. Google OAuth credentials
 

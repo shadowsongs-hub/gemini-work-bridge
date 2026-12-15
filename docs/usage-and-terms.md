@@ -1,8 +1,10 @@
 # Usage and terms
 
-`gemini-work-bridge` is a thin client over services you already have on your own
-Google account. This page says what it uses, what it does not do, and where your
-responsibility lies.
+`gemini-work-bridge` is intended for **personal, individual use only** on your
+own Google account. It is a thin client over services you already have — do not
+share credentials, resell access, or operate it as a commercial, team-shared,
+or multi-tenant service. This page says what it uses, what it does not do, and
+where your responsibility lies.
 
 ## What it uses
 
