@@ -37,9 +37,9 @@ batch orchestrator to your Gemini app — **Google Drive** for data, a
 ### Install
 
 ```bash
-uv tool install git+https://github.com/shadowsongs-hub/gemini-work-bridge@gemini-work-bridge-v0.1.1
+uv tool install git+https://github.com/shadowsongs-hub/gemini-work-bridge
 # or with pipx:
-pipx install git+https://github.com/shadowsongs-hub/gemini-work-bridge@gemini-work-bridge-v0.1.1
+pipx install git+https://github.com/shadowsongs-hub/gemini-work-bridge
 ```
 
 ### 4-step setup
