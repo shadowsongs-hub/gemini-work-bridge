@@ -31,7 +31,7 @@ and never stop to ask the user something the brief can settle.
    --prompt-file brief.md --expected-output ...` runs the mechanical ones;
    `submit` runs the same checks and uploads nothing if one fails.
 5. **Submit and wait.** `gemini-work-bridge submit --data-dir <dir> --prompt-file
-   brief.md ...`, then `gemini-work-bridge wait <job_id> --fetch --out <dir>`
+   brief.md ...`, then `gemini-work-bridge wait <job_id> --out <dir>`
    (use `--rewake-after-minutes 20` when the job may wait behind another, and
    `--cleanup` to remove the job after the fetch).
 6. **Verify the result** before you use it. See "After the result".
@@ -145,7 +145,7 @@ named outputs (`check`, and again inside `submit`). Waive one only with
 
 ## After the result
 
-1. `gemini-work-bridge wait <job_id> --fetch --out <dir>` (or `fetch` once the
+1. `gemini-work-bridge wait <job_id> --out <dir>` (or `fetch` once the
    job is finished) pulls the outputs, and the JSON lists each local file path
    and size without printing a file body. If an expected output is missing,
    check the outbox for a Google Doc of the same name and export it as text.

@@ -50,7 +50,6 @@ with DAG(
         bash_command=(
             "gemini-work-bridge submit "
             "--data-dir /opt/data/eval-grading "
-            "--task-type eval-grading "
             "--prompt-file /opt/data/eval-grading/prompt.md "
             "--expected-output grades.jsonl:jsonl"
         ),

@@ -11,17 +11,19 @@ of right, partly right and wrong candidates exercises the full range of scores.
 
 ## Run it
 
-Submit the job (an alias keeps the wake out of your main inbox flow):
+Submit the job (uses `GEMINI_BRIDGE_WAKE_RECIPIENT`, or pass `--recipient`):
 
 ```bash
-gemini-work-bridge --recipient "$GEMINI_BRIDGE_WAKE_RECIPIENT" submit --data-dir examples/eval-grading/data --task-type eval-grading --prompt-file examples/eval-grading/prompt.md --expected-output grades.jsonl:jsonl
+gemini-work-bridge submit \
+  --data-dir examples/eval-grading/data \
+  --prompt-file examples/eval-grading/prompt.md \
+  --expected-output grades.jsonl:jsonl
 ```
 
 Note the `job_id` it prints, then poll and fetch:
 
 ```bash
-gemini-work-bridge status <job_id>          # exit 3 while pending, 0 when done
-gemini-work-bridge fetch <job_id> --out out/
+gemini-work-bridge wait <job_id> --out out/
 ```
 
 `out/grades.jsonl` holds one `{"id", "score", "reason"}` object per row, and

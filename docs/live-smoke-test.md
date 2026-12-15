@@ -36,7 +36,6 @@ CSV
 ```bash
 gemini-work-bridge submit \
   --data-dir /tmp/gwb-smoke/data \
-  --task-type smoke \
   --prompt "For each row, say whether candidate matches reference. Write verdicts.jsonl with one {\"question\", \"correct\"} object per row." \
   --expected-output verdicts.jsonl:jsonl
 ```
@@ -45,7 +44,7 @@ Expected: one JSON object, `"state": "staged"`, `"woken": true`, exit code 0.
 Note the `job_id` it prints and use it in the steps below.
 
 ```json
-{"job_id": "20261214-smoke-1a2b3c4d", "state": "staged", "woken": true}
+{"job_id": "20261214-job-1a2b3c4d", "state": "staged", "woken": true}
 ```
 
 ## Step 2 — status is queued
@@ -58,7 +57,7 @@ Expected right after submit, before the scheduled task claims the job: `"state":
 "queued"` and exit code **3**.
 
 ```json
-{"job_id": "20261214-smoke-1a2b3c4d", "state": "queued", "summary": "", "error": null, "started_at": null, "updated_at": null, "worker": null, "age_seconds": null}
+{"job_id": "20261214-job-1a2b3c4d", "state": "queued", "summary": "", "error": null, "started_at": null, "updated_at": null, "worker": null, "age_seconds": null}
 ```
 
 ## Step 3 — status is running
@@ -75,7 +74,7 @@ Expected: `"state": "running"`, a `started_at`, the task's name in `worker`,
 `age_seconds` counting up, and exit code **3**.
 
 ```json
-{"job_id": "20261214-smoke-1a2b3c4d", "state": "running", "summary": "", "error": null, "started_at": "2026-12-14T10:00:00+00:00", "updated_at": null, "worker": "Smoke worker", "age_seconds": 12}
+{"job_id": "20261214-job-1a2b3c4d", "state": "running", "summary": "", "error": null, "started_at": "2026-12-14T10:00:00+00:00", "updated_at": null, "worker": "Smoke worker", "age_seconds": 12}
 ```
 
 ## Step 4 — status is ok
@@ -90,7 +89,7 @@ gemini-work-bridge status <job_id>
 Expected: `"state": "ok"`, a short `summary`, `"error": null`, exit code **0**.
 
 ```json
-{"job_id": "20261214-smoke-1a2b3c4d", "state": "ok", "summary": "Checked 2 rows.", "error": null, "started_at": null, "updated_at": null, "worker": null, "age_seconds": null}
+{"job_id": "20261214-job-1a2b3c4d", "state": "ok", "summary": "Checked 2 rows.", "error": null, "started_at": null, "updated_at": null, "worker": null, "age_seconds": null}
 ```
 
 If it is still `queued` after a couple of minutes, check the Gmail monitor
@@ -120,7 +119,6 @@ submit normally, then delete the staged input after `spec.json` is written:
 ```bash
 gemini-work-bridge submit \
   --data-dir /tmp/gwb-smoke/data \
-  --task-type smoke-broken \
   --prompt "Read every input and write verdicts.jsonl." \
   --expected-output verdicts.jsonl:jsonl
 # note <broken_job_id>, then delete its input from Drive (or stage a job whose
@@ -133,7 +131,7 @@ Expected: `"state": "running"` (exit 3) while the task works, then `"state":
 `running` until a timeout.
 
 ```json
-{"job_id": "20261214-smoke-broken-9f8e7d6c", "state": "error", "summary": "", "error": "spec input data/sample.csv not found", "started_at": null, "updated_at": null, "worker": null, "age_seconds": null}
+{"job_id": "20261214-job-9f8e7d6c", "state": "error", "summary": "", "error": "spec input data/sample.csv not found", "started_at": null, "updated_at": null, "worker": null, "age_seconds": null}
 ```
 
 ## Step 6a — the env credential path and the pending code → 0 sequence
@@ -186,7 +184,7 @@ Expected: `"cleaned": true`, exit code 0. The job's `inbox/` and `outbox/`
 folders are gone from Drive.
 
 ```json
-{"job_id": "20261214-smoke-1a2b3c4d", "cleaned": true}
+{"job_id": "20261214-job-1a2b3c4d", "cleaned": true}
 ```
 
 Then remove the local files:

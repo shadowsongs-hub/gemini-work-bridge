@@ -7,40 +7,43 @@ lines and error text go to stderr.
 ## Synopsis
 
 Group options (`--credentials`, `--credentials-json`, `--recipient`,
-`--root-folder-id`, `--root-folder-name`) come **before** the command name and
-apply to every subcommand. `submit` and `wake` send the wake ping, and so does
-`status --rewake-after-minutes` / `wait --rewake-after-minutes` when re-waking a
-job.
+`--root-folder-id`, `--root-folder-name`) can be placed **before** the command
+name or supplied via environment variables. Commands that send Gmail wakes
+(`submit`, `wake`, `status`, `wait`) also accept `--recipient` directly.
 
 ```text
 gemini-work-bridge [--credentials PATH | --credentials-json TEXT] [--recipient EMAIL] [--root-folder-id ID] [--root-folder-name NAME] COMMAND ...
 
-gemini-work-bridge submit   --data-dir DIR --task-type TASK (--prompt TEXT | --prompt-file FILE)
+gemini-work-bridge submit   --data-dir DIR (--prompt TEXT | --prompt-file FILE)
                             [--expected-output NAME:FORMAT ...] [--job-id ID]
-                            [--timeout-minutes N] [--no-wake] [--skip-check NAME ...]
+                            [--task-type LABEL] [--timeout-minutes N]
+                            [--recipient EMAIL] [--no-wake] [--skip-check NAME ...]
 gemini-work-bridge check    --data-dir DIR (--prompt TEXT | --prompt-file FILE)
                             [--expected-output NAME:FORMAT ...] [--skip-check NAME ...]
 gemini-work-bridge pack     --src PATH ... --out DIR [--source-label L] [--window W]
                             [--skip-check NAME ...]
-gemini-work-bridge status   JOB_ID [--rewake-after-minutes N [--max-wakes M]]
+gemini-work-bridge status   JOB_ID [--rewake-after-minutes N [--max-wakes M]] [--recipient EMAIL]
 gemini-work-bridge wait     JOB_ID [--poll-seconds N] [--timeout-minutes N]
-                            [--rewake-after-minutes N [--max-wakes M]]
-                            [--fetch --out DIR [--cleanup]]
-gemini-work-bridge wake     JOB_ID
+                            [--rewake-after-minutes N [--max-wakes M]] [--recipient EMAIL]
+                            [--out DIR [--cleanup]]
+gemini-work-bridge wake     JOB_ID [--recipient EMAIL]
 gemini-work-bridge fetch    JOB_ID --out DIR [--cleanup]
 gemini-work-bridge cleanup  JOB_ID
 gemini-work-bridge gc       [--older-than-days N]
 ```
 
 ```bash
-# --recipient is a group option, so it goes before `submit`
-gemini-work-bridge --recipient you+gemini-bridge@gmail.com submit \
-  --data-dir DIR --task-type TASK --prompt-file PROMPT
+# Override the default GEMINI_BRIDGE_WAKE_RECIPIENT for a specific worker
+gemini-work-bridge submit \
+  --recipient you+gemini-bridge@gmail.com \
+  --data-dir DIR --prompt-file PROMPT
 ```
 
 `submit` wakes the worker by Gmail. There is no built-in recipient: pass
 `--recipient`, or set `GEMINI_BRIDGE_WAKE_RECIPIENT`. Without either, `submit`
-exits 2 unless `--no-wake` is passed.
+exits 2 unless `--no-wake` is passed. `--task-type` is optional (default `job`)
+and only sets the label written to `spec.json` and the default auto-generated
+`job_id` slug (`YYYYMMDD-<task_type>-<8hex>`).
 
 ## Pre-upload checks (`check`)
 
@@ -111,7 +114,8 @@ if `result.json` is `ok` but an expected output from `spec.json` is missing.
 `wait` polls every `--poll-seconds` (default 20) until the job is `ok`, `error`
 or `not_found`, or until `--timeout-minutes` (default 30) passes. It accepts
 `--rewake-after-minutes` / `--max-wakes` and logs one progress line per poll to
-stderr. With `--fetch --out DIR` (a new or empty directory), an `ok` job's
+stderr. With `--out DIR` (a new or empty directory; `--fetch` is implied and
+still accepted as an explicit flag), an `ok` job's
 outputs are pulled in the same call (`--cleanup` deletes the Drive folders after
 a successful fetch) and the JSON adds `local_dir`, `result_path`, `outputs` (up
 to 100 metadata entries, never file bodies), `outputs_total` and
@@ -125,8 +129,8 @@ An agent can prepare, submit and collect a job without opening raw data files:
    writes `manifest.csv`, checks for secrets, and prints a bounded schema summary.
 2. Write the job brief from that summary alone.
 3. `gemini-work-bridge check --data-dir DATA_DIR --prompt-file brief.md ...`
-4. `gemini-work-bridge submit --data-dir DATA_DIR --task-type TASK --prompt-file brief.md ...`
-5. `gemini-work-bridge wait JOB_ID --fetch --out OUT` — polls and pulls outputs
+4. `gemini-work-bridge submit --data-dir DATA_DIR --prompt-file brief.md ...`
+5. `gemini-work-bridge wait JOB_ID --out OUT` — polls and pulls outputs
    in one call; read `result_path` for summary and metrics.
 
 ## Lost wakes and re-waking
@@ -146,8 +150,9 @@ while it is busy or during its observed ~20-minute cooldown after a run (see
   `status --rewake-after-minutes` and `wait --rewake-after-minutes` call:
 
   ```bash
-  gemini-work-bridge --recipient you+gemini-bridge-w2@gmail.com \
-    status JOB_ID --rewake-after-minutes 20
+  gemini-work-bridge status JOB_ID \
+    --rewake-after-minutes 20 \
+    --recipient you+gemini-bridge-w2@gmail.com
   ```
 
 ## Environment variables

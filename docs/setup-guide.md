@@ -83,13 +83,12 @@ chat (not a form). Open a new chat and send the setup message from
 ## 4. Verify with the example job
 
 ```bash
-gemini-work-bridge --recipient "$GEMINI_BRIDGE_WAKE_RECIPIENT" submit \
+gemini-work-bridge submit \
   --data-dir examples/eval-grading/data \
-  --task-type eval-grading \
   --prompt-file examples/eval-grading/prompt.md \
   --expected-output grades.jsonl:jsonl
 
-gemini-work-bridge wait <job_id> --fetch --out out/
+gemini-work-bridge wait <job_id> --out out/
 ```
 
 A small job usually finishes within a minute:

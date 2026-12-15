@@ -1349,16 +1349,133 @@ def test_cli_wait_fetch_output_cap(tmp_path):
     "extra",
     [
         ["--fetch"],
-        ["--out", "OUT"],
         ["--cleanup"],
     ],
 )
 def test_cli_wait_fetch_usage_errors(tmp_path, extra):
-    """TC5: --fetch/--out/--cleanup combinations are usage errors."""
+    """TC5: --fetch/--cleanup without --out are usage errors."""
     runner = CliRunner()
     result = runner.invoke(cli, ["wait", "job-1", *extra], env={})
     assert result.exit_code == 2, result.output
     assert result.stdout.strip() == ""
+
+
+def test_cli_submit_defaults_task_type_and_accepts_subcommand_recipient(tmp_path):
+    """submit works without --task-type and accepts --recipient on the subcommand."""
+    runner = CliRunner()
+    data_dir = _data_dir(tmp_path)
+    service = FakeDriveService()
+    client, _gmail = _real_client_and_gmail(service)
+    env = {**_env(tmp_path), "GEMINI_BRIDGE_WAKE_RECIPIENT": "default@example.com"}
+
+    captured_configs = []
+
+    def _capture_build(config, wake=True):
+        captured_configs.append(config)
+        return client
+
+    with patch(f"{MODULE}.build_drive_client", side_effect=_capture_build):
+        result = runner.invoke(
+            cli,
+            [
+                "submit",
+                "--data-dir",
+                str(data_dir),
+                "--prompt",
+                "summarise",
+                "--recipient",
+                "worker-2@example.com",
+            ],
+            env=env,
+        )
+    assert result.exit_code == 0, result.output
+    payload = _last_json(result)
+    assert re.fullmatch(r"\d{8}-job-[0-9a-f]{8}", payload["job_id"])
+    spec_data = json.loads(
+        service.data_at(f"gemini-bridge/inbox/{payload['job_id']}/spec.json").decode()
+    )
+    assert spec_data["task_type"] == "job"
+    assert captured_configs[0].recipient == "worker-2@example.com"
+
+
+def test_cli_wake_accepts_subcommand_recipient(tmp_path):
+    """wake accepts --recipient directly on the subcommand."""
+    runner = CliRunner()
+    data_dir = _data_dir(tmp_path)
+    service = FakeDriveService()
+    client, _gmail = _real_client_and_gmail(service)
+    env = _env(tmp_path)
+
+    with patch(f"{MODULE}.build_drive_client", return_value=client):
+        runner.invoke(
+            cli,
+            [
+                "submit",
+                "--data-dir",
+                str(data_dir),
+                "--prompt",
+                "p",
+                "--job-id",
+                "job-sub-rec",
+                "--no-wake",
+            ],
+            env=env,
+        )
+
+    captured_configs = []
+
+    def _capture_build(config, wake=True):
+        captured_configs.append(config)
+        return client
+
+    with patch(f"{MODULE}.build_drive_client", side_effect=_capture_build):
+        woken = runner.invoke(
+            cli,
+            ["wake", "job-sub-rec", "--recipient", "worker-3@example.com"],
+            env={**env, "GEMINI_BRIDGE_WAKE_RECIPIENT": ""},
+        )
+    assert woken.exit_code == EXIT_OK, woken.output
+    assert captured_configs[0].recipient == "worker-3@example.com"
+
+
+def test_cli_wait_out_implies_fetch(tmp_path):
+    """wait --out DIR fetches outputs without requiring --fetch."""
+    runner = CliRunner()
+    env = _env(tmp_path)
+    data_dir = _data_dir(tmp_path)
+    service = FakeDriveService()
+    client, _gmail = _real_client_and_gmail(service)
+    with patch(f"{MODULE}.build_drive_client", return_value=client):
+        runner.invoke(
+            cli,
+            [
+                "submit",
+                "--data-dir",
+                str(data_dir),
+                "--prompt",
+                "p",
+                "--job-id",
+                "job-out-only",
+                "--no-wake",
+            ],
+            env=env,
+        )
+    job_folder = service.folder_id_at("gemini-bridge/outbox/job-out-only")
+    service.add_file("report.md", job_folder, "ok")
+    service.add_file("result.json", job_folder, result_text("job-out-only"))
+    out_dir = tmp_path / "out"
+
+    with patch(f"{MODULE}.build_drive_client", return_value=client):
+        result = runner.invoke(
+            cli,
+            ["wait", "job-out-only", "--out", str(out_dir), "--cleanup"],
+            env=env,
+        )
+    assert result.exit_code == EXIT_OK, result.output
+    payload = _last_json(result)
+    assert payload["local_dir"] == str(out_dir)
+    assert (out_dir / "report.md").read_text() == "ok"
+    assert "gemini-bridge/inbox/job-out-only" not in service.paths()
 
 
 def test_cli_wait_poll_seconds_must_be_positive(tmp_path):

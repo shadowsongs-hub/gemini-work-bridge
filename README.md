@@ -53,13 +53,12 @@ pipx install git+https://github.com/shadowsongs-hub/gemini-work-bridge@gemini-wo
 3. **Create a Gemini scheduled task in chat** watching `to:<your alias> subject:"[gemini-bridge] job:"` with the copyable standing prompt in [docs/worker-prompt.md](docs/worker-prompt.md).
 4. **Run the example job:**
    ```bash
-   gemini-work-bridge --recipient "$GEMINI_BRIDGE_WAKE_RECIPIENT" submit \
+   gemini-work-bridge submit \
      --data-dir examples/eval-grading/data \
-     --task-type eval-grading \
      --prompt-file examples/eval-grading/prompt.md \
      --expected-output grades.jsonl:jsonl
 
-   gemini-work-bridge wait <job_id> --fetch --out out/
+   gemini-work-bridge wait <job_id> --out out/
    ```
 
 ## Use with your coding agent (Skill setup)
@@ -108,7 +107,7 @@ Once installed (with `GEMINI_BRIDGE_GOOGLE_CREDENTIALS` and `GEMINI_BRIDGE_WAKE_
 | `check` | Dry-run all 5 offline bundle checks (`unique-names`, `manifest`, `size`, `secrets`, `outputs-named`) |
 | `submit` | Run checks, upload `data/*` + `spec.json` to Drive, and send the Gmail wake ping |
 | `status` | Print job state (`queued`, `running`, `ok`, `error`, `not_found`) with frozen exit codes (`0`/`1`/`3`/`4`) |
-| `wait` | Poll until finished (optional `--rewake-after-minutes`, `--fetch --out DIR`, `--cleanup`) |
+| `wait` | Poll until finished (optional `--rewake-after-minutes`, `--out DIR`, `--cleanup`) |
 | `wake` | Re-send a wake email for a `queued` or `running` job |
 | `fetch` | Download `outbox/<job_id>/*` (auto-exporting any accidental Google Docs/Sheets) and verify outputs |
 | `cleanup` / `gc` | Remove a job's (or old jobs') `inbox/` and `outbox/` folders from Drive |

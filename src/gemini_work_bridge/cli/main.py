@@ -34,7 +34,8 @@ success output.
 without credentials; it exits 0 on pass, 1 on a check failure and 2 on a usage
 error. ``wait`` polls until ``ok``/``error``/``not_found`` or the timeout
 (exit 3 while still ``queued`` or ``running``) and can fetch an ``ok`` job's
-outputs with ``--fetch --out DIR [--cleanup]``.
+outputs with ``--out DIR [--cleanup]`` (``--fetch`` is accepted as an optional
+flag).
 """
 
 import json
@@ -69,10 +70,15 @@ EXIT_NOT_FOUND = 4
 WAIT_MAX_OUTPUTS = 100
 
 
-def _build_client(ctx, wake=True):
+def _resolve_recipient(ctx, recipient=None):
+    return recipient or (ctx.obj or {}).get("recipient") or None
+
+
+def _build_client(ctx, wake=True, recipient=None):
     opts = ctx.obj or {}
     credentials_path = opts.get("credentials_path")
     credentials_json = opts.get("credentials_json")
+    resolved_recipient = _resolve_recipient(ctx, recipient)
     if bool(credentials_path) == bool(credentials_json):
         raise click.UsageError(
             "exactly one of --credentials (GEMINI_BRIDGE_GOOGLE_CREDENTIALS, a "
@@ -99,14 +105,14 @@ def _build_client(ctx, wake=True):
             credentials_info=credentials_info,
             root_folder_id=opts.get("root_folder_id") or None,
             root_folder_name=opts.get("root_folder_name") or "gemini-bridge",
-            recipient=opts.get("recipient") or None,
+            recipient=resolved_recipient,
         )
     else:
         config = DriveConfig(
             credentials_path=credentials_path,
             root_folder_id=opts.get("root_folder_id") or None,
             root_folder_name=opts.get("root_folder_name") or "gemini-bridge",
-            recipient=opts.get("recipient") or None,
+            recipient=resolved_recipient,
         )
     return build_drive_client(config, wake=wake)
 
@@ -240,18 +246,45 @@ def cli(
 
 @cli.command()
 @click.option("--data-dir", required=True, help="Directory holding the input files.")
-@click.option("--task-type", required=True)
-@click.option("--prompt", default=None)
-@click.option("--prompt-file", default=None)
+@click.option(
+    "--task-type",
+    default="job",
+    show_default=True,
+    help="Optional short label for the job (used in the default job id and spec.json).",
+)
+@click.option("--prompt", default=None, help="Inline job instruction text.")
+@click.option(
+    "--prompt-file", default=None, help="Path to a file holding the job prompt."
+)
 @click.option(
     "--expected-output",
     "expected_outputs",
     multiple=True,
     help="NAME:FORMAT (repeatable).",
 )
-@click.option("--job-id", default=None)
-@click.option("--timeout-minutes", default=15, type=int)
-@click.option("--no-wake", is_flag=True)
+@click.option(
+    "--job-id", default=None, help="Explicit job id (default: auto-generated)."
+)
+@click.option(
+    "--timeout-minutes",
+    default=15,
+    show_default=True,
+    type=int,
+    help="Time budget recorded in spec.json for the worker.",
+)
+@click.option(
+    "--recipient",
+    default=None,
+    help=(
+        "Email recipient for the Gmail wake ping "
+        "(overrides GEMINI_BRIDGE_WAKE_RECIPIENT)."
+    ),
+)
+@click.option(
+    "--no-wake",
+    is_flag=True,
+    help="Stage the job in Drive without sending a wake email.",
+)
 @click.option(
     "--skip-check",
     "skip_checks",
@@ -269,12 +302,14 @@ def submit(
     expected_outputs,
     job_id,
     timeout_minutes,
+    recipient,
     no_wake,
     skip_checks,
 ):
+    """Upload a job bundle to Drive and wake the worker."""
     prompt_text = _prompt_text(prompt, prompt_file)
-    recipient = (ctx.obj or {}).get("recipient")
-    if not no_wake and not recipient:
+    resolved_recipient = _resolve_recipient(ctx, recipient)
+    if not no_wake and not resolved_recipient:
         raise click.UsageError(
             "submit wakes the worker by Gmail: pass --recipient or set "
             "GEMINI_BRIDGE_WAKE_RECIPIENT, e.g. an alias like "
@@ -303,7 +338,7 @@ def submit(
             expected_outputs=parsed_outputs,
             timeout_minutes=int(timeout_minutes),
         )
-        client = _build_client(ctx, wake=not no_wake)
+        client = _build_client(ctx, wake=not no_wake, recipient=resolved_recipient)
         state = client.submit(spec, data_dir)
         woken = False
         if not no_wake:
@@ -323,8 +358,10 @@ def submit(
 
 @cli.command()
 @click.option("--data-dir", required=True, help="Directory holding the input files.")
-@click.option("--prompt", default=None)
-@click.option("--prompt-file", default=None)
+@click.option("--prompt", default=None, help="Inline job instruction text.")
+@click.option(
+    "--prompt-file", default=None, help="Path to a file holding the job prompt."
+)
 @click.option(
     "--expected-output",
     "expected_outputs",
@@ -353,8 +390,8 @@ def check(data_dir, prompt, prompt_file, expected_outputs, skip_checks):
     _echo({"state": "ok", **report.to_dict()})
 
 
-def _require_recipient(ctx, what):
-    if not (ctx.obj or {}).get("recipient"):
+def _require_recipient(ctx, what, recipient=None):
+    if not _resolve_recipient(ctx, recipient):
         raise click.UsageError(
             f"{what} wakes the worker by Gmail: pass --recipient or set "
             "GEMINI_BRIDGE_WAKE_RECIPIENT"
@@ -379,14 +416,21 @@ def _require_recipient(ctx, what):
     show_default=True,
     help="Stop re-waking once the job's wake log holds this many wakes.",
 )
+@click.option(
+    "--recipient",
+    default=None,
+    help="Email recipient for re-wakes (overrides GEMINI_BRIDGE_WAKE_RECIPIENT).",
+)
 @click.pass_context
-def status(ctx, job_id, rewake_after_minutes, max_wakes):
+def status(ctx, job_id, rewake_after_minutes, max_wakes, recipient):
+    """Check the current state of a job."""
     rewake = rewake_after_minutes is not None
+    resolved_recipient = _resolve_recipient(ctx, recipient)
     if rewake:
-        _require_recipient(ctx, "status --rewake-after-minutes")
+        _require_recipient(ctx, "status --rewake-after-minutes", resolved_recipient)
     rewake_fields = {}
     try:
-        client = _build_client(ctx, wake=rewake)
+        client = _build_client(ctx, wake=rewake, recipient=resolved_recipient)
         if rewake:
             job_status, rewoken, wake_count = client.rewake_if_stale(
                 job_id, rewake_after_minutes, max_wakes
@@ -432,12 +476,21 @@ def status(ctx, job_id, rewake_after_minutes, max_wakes):
 
 @cli.command()
 @click.argument("job_id")
+@click.option(
+    "--recipient",
+    default=None,
+    help=(
+        "Email recipient for the Gmail wake ping "
+        "(overrides GEMINI_BRIDGE_WAKE_RECIPIENT)."
+    ),
+)
 @click.pass_context
-def wake(ctx, job_id):
+def wake(ctx, job_id, recipient):
     """Re-send the wake ping for a staged job that has no result yet."""
-    _require_recipient(ctx, "wake")
+    resolved_recipient = _resolve_recipient(ctx, recipient)
+    _require_recipient(ctx, "wake", resolved_recipient)
     try:
-        client = _build_client(ctx, wake=True)
+        client = _build_client(ctx, wake=True, recipient=resolved_recipient)
         job_status = client.status(job_id)
         if job_status.state == "not_found":
             _echo(
@@ -478,9 +531,12 @@ def wake(ctx, job_id):
 @cli.command()
 @click.argument("job_id")
 @click.option("--out", required=True, help="Local directory to download into.")
-@click.option("--cleanup", is_flag=True)
+@click.option(
+    "--cleanup", is_flag=True, help="Remove the job from Drive after downloading."
+)
 @click.pass_context
 def fetch(ctx, job_id, out, cleanup):
+    """Download a finished job's outputs from Drive."""
     try:
         client = _build_client(ctx, wake=False)
         job_status = client.status(job_id)
@@ -521,6 +577,7 @@ def fetch(ctx, job_id, out, cleanup):
 @click.argument("job_id")
 @click.pass_context
 def cleanup(ctx, job_id):
+    """Remove a job's inbox and outbox folders from Drive."""
     try:
         client = _build_client(ctx, wake=False)
         client.cleanup(job_id)
@@ -530,9 +587,16 @@ def cleanup(ctx, job_id):
 
 
 @cli.command()
-@click.option("--older-than-days", default=14, type=int)
+@click.option(
+    "--older-than-days",
+    default=14,
+    show_default=True,
+    type=int,
+    help="Delete jobs older than this many days.",
+)
 @click.pass_context
 def gc(ctx, older_than_days):
+    """Delete old inbox and outbox job folders from Drive."""
     try:
         client = _build_client(ctx, wake=False)
         client.gc(int(older_than_days))
@@ -652,20 +716,30 @@ def _wait_fetch_fields(out):
     help="Stop re-waking once the job's wake log holds this many wakes.",
 )
 @click.option(
+    "--recipient",
+    default=None,
+    help="Email recipient for re-wakes (overrides GEMINI_BRIDGE_WAKE_RECIPIENT).",
+)
+@click.option(
     "--fetch",
     "fetch_outputs",
     is_flag=True,
-    help="Fetch the outputs of an ok job into --out.",
+    help=(
+        "Fetch outputs of an ok job into --out "
+        "(implied automatically when --out is set)."
+    ),
 )
 @click.option(
     "--out",
     default=None,
-    help="Local folder for --fetch (use a new or empty folder).",
+    help=(
+        "Local folder to download outputs into when the job succeeds (implies --fetch)."
+    ),
 )
 @click.option(
     "--cleanup",
     is_flag=True,
-    help="Remove the job from Drive after --fetch succeeds.",
+    help="Remove the job from Drive after downloading outputs into --out.",
 )
 @click.pass_context
 def wait(
@@ -675,18 +749,21 @@ def wait(
     timeout_minutes,
     rewake_after_minutes,
     max_wakes,
+    recipient,
     fetch_outputs,
     out,
     cleanup,
 ):
     """Poll a job until it finishes or times out; optionally fetch outputs."""
+    should_fetch = bool(fetch_outputs or out)
     if fetch_outputs and not out:
         raise click.UsageError("--fetch requires --out DIR")
-    if not fetch_outputs and (out or cleanup):
-        raise click.UsageError("--out and --cleanup require --fetch")
+    if cleanup and not should_fetch:
+        raise click.UsageError("--cleanup requires --out DIR")
     rewake = rewake_after_minutes is not None
+    resolved_recipient = _resolve_recipient(ctx, recipient)
     if rewake:
-        _require_recipient(ctx, "wait --rewake-after-minutes")
+        _require_recipient(ctx, "wait --rewake-after-minutes", resolved_recipient)
 
     start = time.monotonic()
     deadline = start + timeout_minutes * 60
@@ -696,7 +773,7 @@ def wait(
     timed_out = False
     waited = 0.0
     try:
-        client = _build_client(ctx, wake=rewake)
+        client = _build_client(ctx, wake=rewake, recipient=resolved_recipient)
         while True:
             if rewake:
                 job_status, rewoken, wake_count = client.rewake_if_stale(
@@ -749,7 +826,7 @@ def wait(
         }
         if rewake:
             payload |= {"rewakes": rewakes, "wakes": wakes}
-        if fetch_outputs and state == "ok":
+        if should_fetch and state == "ok":
             client.fetch(job_id, out)
             if cleanup:
                 client.cleanup(job_id)

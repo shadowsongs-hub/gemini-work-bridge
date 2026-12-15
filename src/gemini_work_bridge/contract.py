@@ -72,7 +72,7 @@ class JobSpec(BaseModel):
 
     schema_version: Literal["1.0"] = SCHEMA_VERSION
     job_id: str
-    task_type: str
+    task_type: str = "job"
     prompt: str
     inputs: list[JobInput] = Field(default_factory=list)
     expected_outputs: list[ExpectedOutput] = Field(default_factory=list)

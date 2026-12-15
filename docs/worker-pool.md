@@ -110,8 +110,9 @@ Airflow Variable or a config file. The bridge does not store it.
    printf 'id,value\n1,10\n2,32\n' > probe/data/sample.csv
    echo 'Read data/sample.csv. Write check.json as a plain JSON file (not a Google Doc) with {"rows": <data row count>, "value_sum": <sum of value>}. In result.json metrics put the same two numbers.' > probe/prompt.md
 
-   gemini-work-bridge --recipient you+gemini-bridge-wN@gmail.com submit \
-     --data-dir probe/data --task-type probe --prompt-file probe/prompt.md \
+   gemini-work-bridge submit \
+     --recipient you+gemini-bridge-wN@gmail.com \
+     --data-dir probe/data --prompt-file probe/prompt.md \
      --expected-output check.json:json --job-id probe-wN-001 --timeout-minutes 15
    ```
 
@@ -146,8 +147,9 @@ The bridge has no scheduler. The caller picks the worker for each job:
    to:
 
    ```bash
-   gemini-work-bridge --recipient you+gemini-bridge-w2@gmail.com \
-     status JOB_ID --rewake-after-minutes 20
+   gemini-work-bridge status JOB_ID \
+     --rewake-after-minutes 20 \
+     --recipient you+gemini-bridge-w2@gmail.com
    ```
 
 If every worker is busy, wait. A wake sent to a busy worker is dropped. It is

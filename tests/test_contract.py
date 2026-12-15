@@ -65,6 +65,9 @@ def test_contract_spec_roundtrip_and_rejections():
     spec = JobSpec(**PAGE_SPEC)
     assert spec.model_dump(mode="json") == PAGE_SPEC
 
+    default_spec = JobSpec(job_id="job-1", prompt="summarise", timeout_minutes=15)
+    assert default_spec.task_type == "job"
+
     for mutate in (
         lambda d: d.update(unknown_key=1),
         lambda d: d.update(inputs=[{"path": "runs.db"}]),

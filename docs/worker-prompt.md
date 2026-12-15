@@ -172,7 +172,7 @@ Submit a small job and watch for the result (the full walk-through is in
 [live-smoke-test.md](live-smoke-test.md)):
 
 ```bash
-gemini-work-bridge --recipient "$GEMINI_BRIDGE_WAKE_RECIPIENT" submit --data-dir DIR --task-type demo --prompt "Say hello" --expected-output hello.txt:txt
+gemini-work-bridge submit --data-dir DIR --prompt "Say hello" --expected-output hello.txt:txt
 gemini-work-bridge status <job_id>
 ```
 
