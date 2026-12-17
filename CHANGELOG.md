@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.3](https://github.com/shadowsongs-hub/gemini-work-bridge/compare/gemini-work-bridge-v0.1.2...gemini-work-bridge-v0.1.3) (2026-12-17)
+
+
+### Features
+
+* **cli:** add workers command (FND-61) ([14e3b19](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/14e3b19f9f6a407e11740e68cbe0e5565b319442))
+* **client:** record wake recipients (FND-61) ([20360b0](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/20360b0009715042ae3251a94755b5c920ce044a))
+* **client:** workers occupancy and pick_worker (FND-61) ([d5e41de](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/d5e41de609570c07e71401860e2fec4398546281))
+* **drive:** add list_dir and modified_time (FND-61) ([dfceaba](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/dfceababa0529efa95b6a3da120f6638e845de2a))
+* workers occupancy API and `workers` CLI command ([cbae7dd](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/cbae7dd0d122a061c0048ee1dccb1a08df6e6956))
+
+
+### Documentation
+
+* document workers command (FND-61) ([c8ef10b](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/c8ef10b55e58e4c02782d648da3d7637b38efae2))
+* **specs:** plan add-workers-occupancy (FND-61) ([3f6749d](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/3f6749d2c0e5dbdb7abe74a278788cea3bec7ac6))
+* **specs:** tick FND-61 verification ([d531a28](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/d531a286c69b92e2b2fccd943ef13d68e33752a1))
+* switch install instructions to PyPI and add PyPI badge ([6088a74](https://github.com/shadowsongs-hub/gemini-work-bridge/commit/6088a747f7ca7606e3389bee17e77297a2fcc8ca))
+
 ## [0.1.2](https://github.com/shadowsongs-hub/gemini-work-bridge/compare/gemini-work-bridge-v0.1.1...gemini-work-bridge-v0.1.2) (2026-12-15)
 
 
