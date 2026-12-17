@@ -101,16 +101,16 @@ The `testing` context has the full rules. It wins over any other test instructio
 <!-- opsx:phase-summary:3:end -->
 
 
-- [ ] 3.1 In `client.py`, add the frozen `WorkerOccupancy` dataclass and the module function
+- [x] 3.1 In `client.py`, add the frozen `WorkerOccupancy` dataclass and the module function
       `pick_ready(occupancies)` (design D3, D9). Export `WorkerOccupancy` from `__init__.py`.
-- [ ] 3.2 Add `GeminiBridgeClient.workers(recipients=None, cooldown_minutes=20, *,
+- [x] 3.2 Add `GeminiBridgeClient.workers(recipients=None, cooldown_minutes=20, *,
       stale_minutes=120, lookback_hours=24, now=None)` implementing the scan of design D6, the
       stale bound of D2, the state rules of D7 and the worker list of D8. Raise
       `GeminiBridgeError` when the transport has no `list_dir`, and `ValueError` for a negative
       `cooldown_minutes`.
-- [ ] 3.3 Add `pick_worker(...)` with the same parameters, returning
+- [x] 3.3 Add `pick_worker(...)` with the same parameters, returning
       `pick_ready(self.workers(...))` (design D9).
-- [ ] 3.4 Unit tests in `tests/test_client.py` on the fake Drive, with a fixed `now`, as
+- [x] 3.4 Unit tests in `tests/test_client.py` on the fake Drive, with a fixed `now`, as
       parametrize cases where they share setup: `running` (status.json, no result.json);
       `queued` (wakes.json with recipient, no status.json); `cooling_down` (result.json 5 minutes
       before `now`, `cooldown_remaining_seconds == 900`); `idle` at exactly 20 minutes and for a

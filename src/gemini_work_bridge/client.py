@@ -11,6 +11,7 @@ reads the log.
 
 import json
 import logging
+import math
 import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -30,6 +31,7 @@ from gemini_work_bridge.errors import (
     JobNotFoundError,
     MissingOutputError,
 )
+from gemini_work_bridge.google_api.drive import FOLDER_MIME_TYPE
 from gemini_work_bridge.payload import check_bundle_size
 from gemini_work_bridge.transport import SshTransport
 from gemini_work_bridge.wake import send_wake
@@ -53,6 +55,43 @@ class JobStatus:
     @property
     def finished(self) -> bool:
         return self.state in ("ok", "error")
+
+
+@dataclass(frozen=True)
+class WorkerOccupancy:
+    """One worker alias's state, inferred from Drive (design D7, D9)."""
+
+    recipient: str
+    state: Literal["running", "queued", "cooling_down", "idle"]
+    worker: str | None = None
+    active_job_id: str | None = None
+    last_job_id: str | None = None
+    last_finished_at: datetime | None = None
+    cooldown_remaining_seconds: int | None = None
+    ready_at: datetime | None = None
+
+
+def pick_ready(occupancies):
+    """Return the recipient of the least recently used idle worker, or None.
+
+    A worker with no known finished job goes first; then the oldest
+    ``last_finished_at``. Ties keep the order of *occupancies* (design D3).
+    """
+    idle = [
+        (index, occupancy)
+        for index, occupancy in enumerate(occupancies)
+        if occupancy.state == "idle"
+    ]
+    if not idle:
+        return None
+    never_finished = datetime.min.replace(tzinfo=UTC)
+
+    def least_recently_used(item):
+        index, occupancy = item
+        finished = occupancy.last_finished_at
+        return (finished is not None, finished or never_finished, index)
+
+    return min(idle, key=least_recently_used)[1].recipient
 
 
 class GeminiBridgeClient:
@@ -204,6 +243,147 @@ class GeminiBridgeClient:
             for moment, alias in zip(moments, recipients, strict=True)
         ]
         return sorted(pairs, key=lambda pair: pair[0])
+
+    # -- worker occupancy ---------------------------------------------------
+    def workers(
+        self,
+        recipients=None,
+        cooldown_minutes=20,
+        *,
+        stale_minutes=120,
+        lookback_hours=24,
+        now=None,
+    ):
+        """Report each worker alias as running, queued, cooling_down or idle.
+
+        ``recipients`` lists the aliases to report, in order; ``None`` reports
+        every alias seen in the recent jobs, sorted. A job counts only when it
+        was created within ``lookback_hours``; an active job counts only while
+        its last activity is within ``stale_minutes`` (design D2, D6, D8).
+        """
+        if cooldown_minutes < 0:
+            raise ValueError(f"cooldown_minutes must be >= 0: {cooldown_minutes!r}")
+        if not hasattr(self.transport, "list_dir"):
+            raise GeminiBridgeError(
+                "workers needs a Drive transport (list_dir); "
+                f"{type(self.transport).__name__} cannot list folders"
+            )
+        now = now or datetime.now(UTC)
+        cooldown = timedelta(minutes=cooldown_minutes)
+        observed, finished, active = self._scan_jobs(
+            created_after=now - timedelta(hours=lookback_hours),
+            active_after=now - timedelta(minutes=stale_minutes),
+        )
+        if recipients is None:
+            aliases = sorted(observed)
+        else:
+            aliases = list(dict.fromkeys(recipients))
+        return [
+            self._occupancy(
+                alias, finished.get(alias), active.get(alias, []), now, cooldown
+            )
+            for alias in aliases
+        ]
+
+    def pick_worker(self, recipients=None, cooldown_minutes=20, **kwargs):
+        """Return the least recently used idle alias, or None (design D9)."""
+        return pick_ready(self.workers(recipients, cooldown_minutes, **kwargs))
+
+    def _scan_jobs(self, created_after, active_after):
+        """Return ``(observed, finished, active)`` from the recent outbox folders.
+
+        ``finished`` maps alias to ``(finished_at, job_id)`` for the latest
+        ``result.json``; ``active`` maps alias to ``(state, when, job_id)`` for
+        each running or queued job still inside its activity window.
+        """
+        observed, finished, active = set(), {}, {}
+        for item in self.transport.list_dir(f"{self.config.remote_root}/outbox"):
+            if item.mime_type != FOLDER_MIME_TYPE or item.created_time < created_after:
+                continue
+            try:
+                job_id = validate_job_id(item.name)
+            except ContractError:
+                continue
+            log = self._wake_log(job_id)
+            alias = next(
+                (recipient for _, recipient in reversed(log) if recipient), None
+            )
+            if alias is None:
+                logger.debug("job %s has no attributed worker; skipped", job_id)
+                continue
+            observed.add(alias)
+            children = {
+                child.name: child
+                for child in self.transport.list_dir(self._outbox(job_id))
+            }
+            if "result.json" in children:
+                finished_at = children["result.json"].modified_time
+                if alias not in finished or finished_at > finished[alias][0]:
+                    finished[alias] = (finished_at, job_id)
+            elif "status.json" in children:
+                activity = self._claim_activity(job_id, children["status.json"])
+                if activity >= active_after:
+                    active.setdefault(alias, []).append(("running", activity, job_id))
+            else:
+                # log is non-empty: alias was attributed from it
+                queued_at = log[-1][0]
+                if queued_at >= active_after:
+                    active.setdefault(alias, []).append(("queued", queued_at, job_id))
+        return observed, finished, active
+
+    def _claim_activity(self, job_id, status_item):
+        """Last activity of a running job: the newest of its status.json times
+        and the file's Drive modification time; only the latter when unparseable."""
+        times = [status_item.modified_time]
+        try:
+            text = self.transport.read_text(self._status_path(job_id))
+            claim = WorkerStatus.parse(text, job_id) if text is not None else None
+        except (ContractError, DriveAmbiguityError) as exc:
+            logger.warning("job %s has an unreadable status.json: %s", job_id, exc)
+            claim = None
+        if claim is not None:
+            times.extend(t for t in (claim.started_at, claim.updated_at) if t)
+        return max(times)
+
+    def _worker_name(self, job_id):
+        """The task name from the job's status.json, or None when unreadable."""
+        try:
+            text = self.transport.read_text(self._status_path(job_id))
+            claim = WorkerStatus.parse(text, job_id) if text is not None else None
+        except (ContractError, DriveAmbiguityError):
+            return None
+        return (claim.worker or None) if claim is not None else None
+
+    def _occupancy(self, alias, finished, jobs, now, cooldown):
+        last_finished_at, last_job_id = finished if finished else (None, None)
+        state, active_job_id = None, None
+        for wanted in ("running", "queued"):
+            picks = [job for job in jobs if job[0] == wanted]
+            if picks:
+                state, _when, active_job_id = max(picks, key=lambda job: job[1])
+                break
+        if state is not None:
+            cooldown_remaining, ready_at = None, None
+        elif last_finished_at is not None and now - last_finished_at < cooldown:
+            state = "cooling_down"
+            cooldown_remaining = math.ceil(
+                (cooldown - (now - last_finished_at)).total_seconds()
+            )
+            ready_at = last_finished_at + cooldown
+        else:
+            state, cooldown_remaining = "idle", 0
+            ready_at = last_finished_at + cooldown if last_finished_at else None
+        representative = active_job_id or last_job_id
+        return WorkerOccupancy(
+            recipient=alias,
+            state=state,
+            worker=self._worker_name(representative) if representative else None,
+            active_job_id=active_job_id,
+            last_job_id=last_job_id,
+            last_finished_at=last_finished_at,
+            cooldown_remaining_seconds=cooldown_remaining,
+            ready_at=ready_at,
+        )
 
     def rewake_if_stale(self, job_id, after_minutes, max_wakes):
         """Re-send the wake of a job still ``queued`` after *after_minutes*.
