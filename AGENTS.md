@@ -62,8 +62,10 @@ change to the worker side, because existing Gemini scheduled tasks depend on
 them.
 
 `inbox/<job_id>/wakes.json` is a caller-owned wake log (`{"job_id", "wakes": [ISO
-times]}`) that `wake` appends to and `status --rewake-after-minutes` reads. The
-worker never reads it, so it is additive inside schema `1.0`.
+times], "recipients": [alias | null]}`) that `wake` appends to and
+`status --rewake-after-minutes` reads. `recipients` is additive, index-aligned
+with `wakes` (`null` when unknown), and read by `workers`. The worker never reads
+the log, so it is additive inside schema `1.0`.
 
 `outbox/<job_id>/status.json` is an optional, additive worker file of schema
 `1.0`; an old worker never writes it and still completes jobs, and its fields
@@ -78,7 +80,7 @@ through the CLI (`BashOperator` / `BashSensor`, never the Python API):
 | 0 | success (`result.json` status `ok` from `status`/`wait`/`fetch`, `check` or `pack` passed, or `submit`/`cleanup`/`gc` succeeded) |
 | 1 | any error: `result.json` status `error`, a failed `check`/`pack`, or a transport/contract failure (one JSON object still prints on stdout) |
 | 2 | usage error (click; nothing on stdout) |
-| 3 | not finished yet: `queued` or `running` (`status`, and `wait` when it reaches its timeout). The only pending code, used as a `BashSensor` `retry_exit_code` |
+| 3 | not finished yet: `queued` or `running` (`status`, and `wait` when it reaches its timeout), or `workers --pick` with no worker ready. The only pending code, used as a `BashSensor` `retry_exit_code` |
 | 4 | job not found (`status`/`wait`/`fetch`/`wake`) |
 
 Never renumber these without the same schema-bump process, and never add a second

@@ -124,9 +124,13 @@ named outputs (`check`, and again inside `submit`). Waive one only with
   <job_id>`, or poll with `status --rewake-after-minutes 20` to re-wake
   automatically, up to `--max-wakes`.
 - **Several workers.** The cooldown belongs to each worker, so several scheduled
-  tasks, each with its own wake alias, run jobs in parallel. Pick a worker that
-  has no job `queued` or `running` and whose last job ended 20 or more minutes
-  ago, and pass its alias as `--recipient`. Pass the **same** `--recipient` on
+  tasks, each with its own wake alias, run jobs in parallel. Run
+  `gemini-work-bridge workers --workers <aliases> --pick` and pass the
+  `recommended_recipient` as `--recipient`. Exit 3 means no worker is ready: wait
+  and check again. The command treats a worker as busy while it has a job
+  `queued` or `running`, and as cooling for 20 minutes after its last job. It
+  cannot see a run started outside Drive, such as a manual Gemini or Spark run,
+  so do not start one by hand on a pool worker. Pass the **same** `--recipient` on
   every `wake` and `status --rewake-after-minutes` for that job: a re-wake goes
   to the recipient of that call, not to the worker the job was first sent to.
   Setting up and adding workers is in `docs/worker-pool.md` in the

@@ -30,6 +30,7 @@ gemini-work-bridge wake     JOB_ID [--recipient EMAIL]
 gemini-work-bridge fetch    JOB_ID --out DIR [--cleanup]
 gemini-work-bridge cleanup  JOB_ID
 gemini-work-bridge gc       [--older-than-days N]
+gemini-work-bridge workers  [--workers ALIAS ...] [--cooldown-minutes N] [--pick]
 ```
 
 ```bash
@@ -102,7 +103,7 @@ Frozen exit codes:
 | `0` | `ok` result (`status`/`wait`/`fetch`), passing `check`/`pack`, or successful `submit`/`wake`/`cleanup`/`gc` |
 | `1` | `error` result, failed bundle check (`check`/`pack`), `wake` of a finished job, missing expected output on `fetch`, or transport/contract failure |
 | `2` | usage error (click) |
-| `3` | `queued` or `running` (`status`, or `wait` reaching its timeout — poll until exit code is no longer `3`) |
+| `3` | `queued` or `running` (`status`, or `wait` reaching its timeout — poll until exit code is no longer `3`); `workers --pick` when no worker is ready |
 | `4` | job not found (`status`/`wait`/`fetch`/`wake`) |
 
 A transport or contract failure prints `{"state": "error", "error": "<message>"}`
@@ -155,6 +156,75 @@ while it is busy or during its observed ~20-minute cooldown after a run (see
     --recipient you+gemini-bridge-w2@gmail.com
   ```
 
+## Worker occupancy (`workers`)
+
+`workers` reports, for each worker alias, whether it is free for the next job.
+It reads Drive only (the Drive transport; the SSH transport does not support
+it), so it needs the same credentials as `submit`. It prints one JSON object.
+
+```bash
+# full report for two workers
+gemini-work-bridge workers --workers you+gemini-bridge-w1@gmail.com,you+gemini-bridge-w2@gmail.com
+
+# the least recently used ready worker, for a scheduler
+gemini-work-bridge workers --workers w1,w2 --pick
+```
+
+| Option | Meaning |
+|---|---|
+| `--workers ALIAS` | Alias(es) to check, repeated or comma-separated. Without it, `GEMINI_BRIDGE_WORKERS` (comma-separated) is read, then the wake recipient (`--recipient` / `GEMINI_BRIDGE_WAKE_RECIPIENT`). With none set, every alias seen in the recent jobs is listed, sorted. |
+| `--cooldown-minutes N` | Minutes a worker cools down after its last finished job. Default `20`; a negative value is a usage error (exit 2). |
+| `--pick` | Print only `{"recommended_recipient": ALIAS}` for the least recently used idle worker, exit 0. When none is ready, print `{"recommended_recipient": null}` and exit 3. |
+
+The default output holds `workers` (one record per alias),
+`recommended_recipient` (the `--pick` choice, or `null`), `cooldown_minutes` and
+`checked_at`:
+
+```json
+{
+  "workers": [
+    {"recipient": "w1", "state": "cooling_down", "worker": "scheduled-task-1",
+     "active_job_id": null, "last_job_id": "20261217-retro-0042",
+     "last_finished_at": "2026-12-17T10:00:00+00:00",
+     "cooldown_remaining_seconds": 472, "ready_at": "2026-12-17T10:20:00+00:00"},
+    {"recipient": "w2", "state": "idle", "worker": null, "active_job_id": null,
+     "last_job_id": null, "last_finished_at": null,
+     "cooldown_remaining_seconds": 0, "ready_at": null}
+  ],
+  "recommended_recipient": "w2",
+  "cooldown_minutes": 20,
+  "checked_at": "2026-12-17T10:12:08+00:00"
+}
+```
+
+Each worker has one state. Precedence is `running` > `queued` > `cooling_down` > `idle`:
+
+| State | Meaning |
+|---|---|
+| `running` | an active job: `status.json` present, no `result.json`, last activity within 120 minutes |
+| `queued` | a job woken within 120 minutes, with no `status.json` and no `result.json` |
+| `cooling_down` | the latest `result.json` is less than `cooldown` old; `cooldown_remaining_seconds` counts down |
+| `idle` | ready: the latest finished job is at least `cooldown` old, or no finished job is known |
+
+How the state is inferred, from Drive alone:
+
+- A job belongs to the alias of its latest wake in `inbox/<job_id>/wakes.json`
+  that names one. Logs from before the `recipients` list, or with a misaligned
+  one, name no alias, so their jobs are not counted.
+- Only jobs created in the last 24 hours are read.
+- A `running` or `queued` job whose last activity is older than 120 minutes no
+  longer counts, so a crashed run frees its worker.
+- A finish time is the modification time of `result.json`. `ready_at` is that
+  time plus the cooldown.
+
+**Limit: a run started outside Drive is not visible.** A Gemini or Spark run
+started by hand, or from anywhere other than a wake the bridge sent, leaves no
+job folder. `workers` reports its worker as free. Do not start such a run on a
+worker that the pool may pick.
+
+Other limits: there is no lock, so two callers that check at the same moment
+can pick the same worker; and `--pick` exits 3 only for "no worker ready now".
+
 ## Environment variables
 
 | Variable | Used by | Meaning |
@@ -164,6 +234,7 @@ while it is busy or during its observed ~20-minute cooldown after a run (see
 | `GEMINI_BRIDGE_DRIVE_ROOT_ID` | all | Drive folder id of the bridge root (optional; resolve by name otherwise) |
 | `GEMINI_BRIDGE_DRIVE_ROOT_NAME` | all | bridge root folder name under My Drive (default `gemini-bridge`) |
 | `GEMINI_BRIDGE_WAKE_RECIPIENT` | `submit`, `wake`, re-wake | Gmail address for the wake ping (an alias such as `you+gemini-bridge@gmail.com` works) |
+| `GEMINI_BRIDGE_WORKERS` | `workers` | comma-separated worker aliases to check when `--workers` is not given |
 
 <details>
 <summary>Legacy transports (SSH, SMTP)</summary>

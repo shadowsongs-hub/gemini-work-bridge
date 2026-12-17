@@ -175,17 +175,17 @@ The `testing` context has the full rules. It wins over any other test instructio
 <!-- opsx:phase-summary:5:end -->
 
 
-- [ ] 5.1 `docs/cli-reference.md`: add `workers` to the synopsis, a "Worker occupancy
+- [x] 5.1 `docs/cli-reference.md`: add `workers` to the synopsis, a "Worker occupancy
       (`workers`)" section with options, output, states and the outside-Drive caveat, the
       `workers --pick` use of exit `3`, and `GEMINI_BRIDGE_WORKERS` in the environment table.
-- [ ] 5.2 `docs/worker-pool.md`: in "Send jobs across the pool", replace the manual skip rule
+- [x] 5.2 `docs/worker-pool.md`: in "Send jobs across the pool", replace the manual skip rule
       with `gemini-work-bridge workers --pick`, keep the rule as what the command computes, and
       state its limits (R1, R2, R3, R5). Mention `GEMINI_BRIDGE_WORKERS` as the place to keep the
       alias list.
-- [ ] 5.3 `skills/gemini-bridge-job/SKILL.md`: in "Operating notes", the "Several workers"
+- [x] 5.3 `skills/gemini-bridge-job/SKILL.md`: in "Operating notes", the "Several workers"
       bullet tells the agent to run `gemini-work-bridge workers --pick` and pass the result as
       `--recipient`, with the outside-Drive caveat.
-- [ ] 5.4 `AGENTS.md`: update the `wakes.json` paragraph to name the additive `recipients`
+- [x] 5.4 `AGENTS.md`: update the `wakes.json` paragraph to name the additive `recipients`
       list, and add `workers --pick` (no worker ready) to the exit-code `3` row.
 
 ## 6. Verify
