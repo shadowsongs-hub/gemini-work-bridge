@@ -249,6 +249,13 @@ def test_cli_usage_errors(tmp_path):
         )
     assert no_wake.exit_code == 0, no_wake.output
 
+    negative_cooldown = runner.invoke(
+        cli, ["workers", "--cooldown-minutes", "-1"], env=env
+    )
+    assert negative_cooldown.exit_code == 2
+    assert negative_cooldown.stdout == ""
+    assert "--cooldown-minutes" in negative_cooldown.output
+
 
 def test_cli_status_not_found_then_pending(tmp_path):
     runner = CliRunner()
@@ -1484,3 +1491,115 @@ def test_cli_wait_poll_seconds_must_be_positive(tmp_path):
     result = runner.invoke(cli, ["wait", "job-1", "--poll-seconds", "0"], env={})
     assert result.exit_code == 2
     assert result.stdout.strip() == ""
+
+
+def _worker_drive():
+    service = FakeDriveService()
+    root = service.add_folder("gemini-bridge")
+    service.add_folder("inbox", root)
+    service.add_folder("outbox", root)
+    return service
+
+
+def _add_worker_job(
+    service, job_id, alias, *, wake_minutes_ago, result_minutes_ago=None, running=False
+):
+    """Seed a job: wake log naming *alias*, then status.json or result.json."""
+    now = datetime.now(UTC)
+    log = {
+        "job_id": job_id,
+        "wakes": [(now - timedelta(minutes=wake_minutes_ago)).isoformat()],
+        "recipients": [alias],
+    }
+    job_inbox = service.add_folder(job_id, service.folder_id_at("gemini-bridge/inbox"))
+    service.add_file("wakes.json", job_inbox, json.dumps(log))
+    job_outbox = service.add_folder(
+        job_id, service.folder_id_at("gemini-bridge/outbox")
+    )
+    if running:
+        service.add_file("status.json", job_outbox, _status_text(job_id))
+    if result_minutes_ago is not None:
+        service.add_file(
+            "result.json",
+            job_outbox,
+            result_text(job_id),
+            modified=now - timedelta(minutes=result_minutes_ago),
+        )
+
+
+def _invoke_workers(tmp_path, service, args, extra_env=None):
+    client, _transport = drive_client(service)
+    env = {
+        **_env(tmp_path),
+        "GEMINI_BRIDGE_WORKERS": "",
+        "GEMINI_BRIDGE_WAKE_RECIPIENT": "",
+        **(extra_env or {}),
+    }
+    with patch(f"{MODULE}.build_drive_client", return_value=client):
+        return CliRunner().invoke(cli, ["workers", *args], env=env)
+
+
+def test_cli_workers_reports_occupancy_and_recommendation(tmp_path):
+    service = _worker_drive()
+    _add_worker_job(service, "job-w1", "w1", wake_minutes_ago=60, result_minutes_ago=5)
+
+    result = _invoke_workers(tmp_path, service, ["--workers", "w1,w2"])
+
+    assert result.exit_code == EXIT_OK, result.output
+    payload = _last_json(result)
+    assert set(payload) == {
+        "workers",
+        "recommended_recipient",
+        "cooldown_minutes",
+        "checked_at",
+    }
+    assert payload["cooldown_minutes"] == 20
+    states = {item["recipient"]: item["state"] for item in payload["workers"]}
+    assert states == {"w1": "cooling_down", "w2": "idle"}
+    assert payload["recommended_recipient"] == "w2"
+
+
+@pytest.mark.parametrize(
+    ("w2_running", "exit_code", "recommended"),
+    [
+        pytest.param(False, EXIT_OK, "w2", id="idle-worker-picked"),
+        pytest.param(True, EXIT_PENDING, None, id="all-busy-exit-3"),
+    ],
+)
+def test_cli_workers_pick_exit_code(tmp_path, w2_running, exit_code, recommended):
+    service = _worker_drive()
+    _add_worker_job(service, "job-w1", "w1", wake_minutes_ago=60, result_minutes_ago=5)
+    if w2_running:
+        _add_worker_job(service, "job-w2", "w2", wake_minutes_ago=10, running=True)
+
+    result = _invoke_workers(tmp_path, service, ["--workers", "w1,w2", "--pick"])
+
+    assert result.exit_code == exit_code, result.output
+    assert _last_json(result) == {"recommended_recipient": recommended}
+
+
+@pytest.mark.parametrize(
+    ("args", "extra_env", "expected"),
+    [
+        pytest.param(
+            ["--workers", "a,b", "--workers", "c"], {}, ["a", "b", "c"], id="flags"
+        ),
+        pytest.param(
+            ["--workers", "a"],
+            {"GEMINI_BRIDGE_WORKERS": "x, y"},
+            ["a"],
+            id="flag-beats-env",
+        ),
+        pytest.param(
+            [], {"GEMINI_BRIDGE_WORKERS": "x, y"}, ["x", "y"], id="env-workers"
+        ),
+        pytest.param(
+            [], {"GEMINI_BRIDGE_WAKE_RECIPIENT": "z"}, ["z"], id="wake-recipient"
+        ),
+    ],
+)
+def test_cli_workers_resolves_aliases(tmp_path, args, extra_env, expected):
+    result = _invoke_workers(tmp_path, _worker_drive(), args, extra_env)
+
+    assert result.exit_code == EXIT_OK, result.output
+    assert [item["recipient"] for item in _last_json(result)["workers"]] == expected

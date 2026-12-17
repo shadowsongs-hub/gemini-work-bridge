@@ -520,7 +520,270 @@ def test_client_wake_survives_an_unreadable_wake_log(monkeypatch):
     def broken(_job_id):
         raise BridgeTransportError("Drive read failed")
 
-    monkeypatch.setattr(client, "wakes", broken)
+    monkeypatch.setattr(client, "_wake_log", broken)
 
     assert client.wake(JOB) is None
     assert len(gmail.sent) == 1
+
+
+def test_client_wake_records_each_wake_recipient():
+    """Every wake appends its recipient, index-aligned with its wake time."""
+    service = FakeDriveService()
+    _client, transport = drive_client(service)
+    gmail = FakeGmailService()
+
+    def waker_for(recipient):
+        return GeminiBridgeClient(
+            transport.config,
+            transport=transport,
+            waker=GmailWake(GmailApi(gmail), recipient=recipient),
+        )
+
+    transport.mkdir_p(f"{ROOT}/inbox/{JOB}")
+    assert waker_for("w1@example.com").wake(JOB) == 1
+    assert waker_for("w2@example.com").wake(JOB) == 2
+
+    log = json.loads(transport.read_text(f"{ROOT}/inbox/{JOB}/wakes.json"))
+    assert len(log["wakes"]) == 2
+    assert log["recipients"] == ["w1@example.com", "w2@example.com"]
+
+
+@pytest.mark.parametrize(
+    "legacy_log",
+    [
+        # written before recipients were recorded
+        {"job_id": JOB, "wakes": ["2026-12-16T09:00:00+00:00"]},
+        # two recipients for one wake
+        {
+            "job_id": JOB,
+            "wakes": ["2026-12-16T09:00:00+00:00"],
+            "recipients": ["w1", "w2"],
+        },
+    ],
+    ids=["no-recipients-key", "length-mismatch"],
+)
+def test_client_wake_log_without_aligned_recipients_still_reads(legacy_log):
+    """Unaligned recipients read as unknown, the wakes still count, and a new wake
+    rewrites the log aligned."""
+    service = FakeDriveService()
+    _client, transport = drive_client(service)
+    gmail = FakeGmailService()
+    client = GeminiBridgeClient(
+        transport.config,
+        transport=transport,
+        waker=GmailWake(GmailApi(gmail), recipient="w1"),
+    )
+    transport.mkdir_p(f"{ROOT}/inbox/{JOB}")
+    client._put_text(client._wake_log_path(JOB), json.dumps(legacy_log))
+
+    assert client.wakes(JOB) == [datetime(2026, 12, 16, 9, 0, tzinfo=UTC)]
+    assert client.wake(JOB) == 2
+
+    log = json.loads(transport.read_text(f"{ROOT}/inbox/{JOB}/wakes.json"))
+    assert len(log["wakes"]) == 2
+    assert log["recipients"] == [None, "w1"]
+
+
+WORKERS_NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
+
+
+def _ago(**delta):
+    return WORKERS_NOW - timedelta(**delta)
+
+
+def _status_at(moment):
+    return _status_text(started_at=moment.isoformat(), updated_at=moment.isoformat())
+
+
+def _workers_drive():
+    service = FakeDriveService()
+    root = service.add_folder(ROOT)
+    return (
+        service,
+        service.add_folder("inbox", root),
+        service.add_folder("outbox", root),
+    )
+
+
+def _add_job(
+    service,
+    inbox,
+    outbox,
+    job_id,
+    *,
+    wakes=(),
+    legacy_log=False,
+    status=None,
+    status_modified=None,
+    result_modified=None,
+):
+    """Seed one job's wake log (inbox) and outbox files. *wakes* holds (moment,
+    alias) pairs; *legacy_log* writes the log without its recipients list."""
+    if wakes:
+        log = {"job_id": job_id, "wakes": [moment.isoformat() for moment, _ in wakes]}
+        if not legacy_log:
+            log["recipients"] = [alias for _, alias in wakes]
+        service.add_file(
+            "wakes.json", service.add_folder(job_id, inbox), json.dumps(log)
+        )
+    job_outbox = service.add_folder(job_id, outbox)
+    if status is not None:
+        service.add_file("status.json", job_outbox, status, modified=status_modified)
+    if result_modified is not None:
+        service.add_file(
+            "result.json", job_outbox, result_text(job_id), modified=result_modified
+        )
+
+
+OCCUPANCY_CASES = [
+    pytest.param(
+        {
+            "wakes": [(_ago(hours=1), "w1")],
+            "status": _status_at(_ago(minutes=10)),
+            "status_modified": _ago(minutes=5),
+        },
+        ("running", None, JOB, None, None),
+        id="running",
+    ),
+    pytest.param(
+        {"wakes": [(_ago(minutes=2), "w1")]},
+        ("queued", None, JOB, None, None),
+        id="queued",
+    ),
+    pytest.param(
+        {"wakes": [(_ago(hours=1), "w1")], "result_modified": _ago(minutes=5)},
+        ("cooling_down", 900, None, JOB, _ago(minutes=-15)),
+        id="cooling-down",
+    ),
+    pytest.param(
+        {"wakes": [(_ago(hours=1), "w1")], "result_modified": _ago(minutes=20)},
+        ("idle", 0, None, JOB, WORKERS_NOW),
+        id="idle-at-exactly-cooldown",
+    ),
+    pytest.param(
+        {
+            "wakes": [(_ago(hours=1), "w1")],
+            "legacy_log": True,
+            "status": _status_at(_ago(minutes=5)),
+            "status_modified": _ago(minutes=5),
+        },
+        ("idle", 0, None, None, None),
+        id="wake-log-without-recipients",
+    ),
+    pytest.param(
+        {
+            "wakes": [(_ago(hours=1), "w1")],
+            "status": _status_at(_ago(hours=3)),
+            "status_modified": _ago(hours=3),
+        },
+        ("idle", 0, None, None, None),
+        id="stale-running-job",
+    ),
+]
+
+
+@pytest.mark.parametrize(("job", "expected"), OCCUPANCY_CASES)
+def test_workers_infers_state_from_drive(job, expected):
+    service, inbox, outbox = _workers_drive()
+    _add_job(service, inbox, outbox, JOB, **job)
+    client, _transport = drive_client(service)
+
+    (occupancy,) = client.workers(["w1"], now=WORKERS_NOW)
+
+    observed = (
+        occupancy.state,
+        occupancy.cooldown_remaining_seconds,
+        occupancy.active_job_id,
+        occupancy.last_job_id,
+        occupancy.ready_at,
+    )
+    assert observed == expected
+
+
+def test_pick_worker_chooses_least_recently_used_idle():
+    service, inbox, outbox = _workers_drive()
+    _add_job(
+        service,
+        inbox,
+        outbox,
+        "old-w1",
+        wakes=[(_ago(hours=3), "w1")],
+        result_modified=_ago(hours=2),
+    )
+    _add_job(
+        service,
+        inbox,
+        outbox,
+        "mid-w2",
+        wakes=[(_ago(hours=2), "w2")],
+        result_modified=_ago(hours=1),
+    )
+    _add_job(
+        service,
+        inbox,
+        outbox,
+        "busy-w4",
+        wakes=[(_ago(hours=1), "w4")],
+        status=_status_at(_ago(minutes=5)),
+        status_modified=_ago(minutes=5),
+    )
+    _add_job(service, inbox, outbox, "queued-w6", wakes=[(_ago(minutes=1), "w6")])
+    _add_job(
+        service,
+        inbox,
+        outbox,
+        "cool-w7",
+        wakes=[(_ago(hours=1), "w7")],
+        result_modified=_ago(minutes=1),
+    )
+    client, _transport = drive_client(service)
+
+    def pick(*aliases):
+        return client.pick_worker(list(aliases), now=WORKERS_NOW)
+
+    # never-seen w3 first; then the oldest finished worker, not list order
+    assert pick("w1", "w2", "w3") == "w3"
+    assert pick("w2", "w1") == "w1"
+    # ties among never-seen workers keep the list order
+    assert pick("w5", "w3") == "w5"
+    assert pick("w3", "w5") == "w3"
+    # every listed worker busy or cooling
+    assert pick("w4") is None
+    assert pick("w4", "w6", "w7") is None
+
+    (never_seen,) = client.workers(["w3"], now=WORKERS_NOW)
+    assert (never_seen.state, never_seen.cooldown_remaining_seconds) == ("idle", 0)
+    assert never_seen.ready_at is None and never_seen.last_finished_at is None
+
+
+def test_workers_lists_observed_aliases_and_rejects_bad_input():
+    service, inbox, outbox = _workers_drive()
+    _add_job(
+        service,
+        inbox,
+        outbox,
+        "stale-w3",
+        wakes=[(_ago(hours=1), "w3")],
+        status=_status_at(_ago(hours=3)),
+        status_modified=_ago(hours=3),
+    )
+    _add_job(
+        service,
+        inbox,
+        outbox,
+        "done-w1",
+        wakes=[(_ago(hours=1), "w1")],
+        result_modified=_ago(hours=2),
+    )
+    client, _transport = drive_client(service)
+
+    # no recipients given: every observed alias, sorted (a stale job still counts)
+    assert [w.recipient for w in client.workers(now=WORKERS_NOW)] == ["w1", "w3"]
+    # recipients given: only those aliases, in that order
+    assert [w.recipient for w in client.workers(["w3"], now=WORKERS_NOW)] == ["w3"]
+
+    with pytest.raises(ValueError):
+        client.workers(["w1"], cooldown_minutes=-1, now=WORKERS_NOW)
+    no_listing, _transport = _client_and_transport()
+    with pytest.raises(GeminiBridgeError):
+        no_listing.workers(["w1"])

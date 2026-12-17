@@ -5,7 +5,7 @@ from gemini_work_bridge.bundle_check import (
     BundleCheckReport,
     check_bundle,
 )
-from gemini_work_bridge.client import GeminiBridgeClient, JobStatus
+from gemini_work_bridge.client import GeminiBridgeClient, JobStatus, WorkerOccupancy
 from gemini_work_bridge.config import BridgeConfig, SmtpConfig, resolve_remote_root
 from gemini_work_bridge.contract import (
     SCHEMA_VERSION,
@@ -69,6 +69,7 @@ __all__ = [
     "SmtpConfig",
     "SshTransport",
     "WakeError",
+    "WorkerOccupancy",
     "WorkerStatus",
     "build_drive_client",
     "bundle_size",

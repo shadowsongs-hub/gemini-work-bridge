@@ -136,12 +136,24 @@ Airflow Variable or a config file. The bridge does not store it.
 
 ## Send jobs across the pool
 
-The bridge has no scheduler. The caller picks the worker for each job:
+The bridge has no scheduler. The caller picks the worker for each job, and
+`workers` computes the choice from Drive:
 
-1. Go through the aliases in turn.
-2. Skip a worker that has a job `queued` or `running`, or whose last job ended
-   less than 20 minutes ago.
-3. Send the job with that worker's alias in `--recipient`.
+```bash
+gemini-work-bridge workers --workers w1,w2 --pick
+```
+
+It prints `{"recommended_recipient": ALIAS}` for the least recently used idle
+worker and exits 0. When no worker is ready it prints `null` and exits 3, so a
+`BashSensor` with `retry_exit_code=3` can wait for one. Then:
+
+1. Send the job with that alias in `--recipient`.
+2. The rule `workers` applies: a worker is busy while it has a job `queued` or
+   `running`, and cools down for 20 minutes after its last job ended. A worker
+   that has never run a job goes first. The full output and states are in
+   `docs/cli-reference.md`, "Worker occupancy".
+3. Keep the alias list in `GEMINI_BRIDGE_WORKERS` (comma-separated), so the
+   command needs no flags. Remove a retired worker from that list.
 4. Use the **same** `--recipient` for every later wake of that job. A re-wake
    goes to the recipient of that call, not to the one the job was first sent
    to:
@@ -155,6 +167,20 @@ The bridge has no scheduler. The caller picks the worker for each job:
 If every worker is busy, wait. A wake sent to a busy worker is dropped. It is
 recovered by the re-wake above, but the job then starts more than 20 minutes
 late.
+
+The check has these limits:
+
+- **No lock.** Two callers that pick at the same moment can pick the same
+  worker. Run one dispatcher per pool, or accept the dropped wake and its
+  re-wake.
+- **Mixed client versions.** An older client that re-wakes a job rewrites its
+  wake log without the `recipients` list, so that job no longer counts as busy.
+  Upgrade every caller of the pool together.
+- **Jobs staged before this version** carry no recipient and are not counted.
+  They leave the 24-hour window on their own.
+- **A run started outside Drive is not visible.** A Gemini or Spark run started
+  by hand, not by a wake from the bridge, leaves no job folder, so `workers`
+  reports its worker as free. Do not start one by hand on a pool worker.
 
 In Airflow, two layouts work:
 
