@@ -38,7 +38,9 @@ outputs with ``--out DIR [--cleanup]`` (``--fetch`` is accepted as an optional
 flag).
 """
 
+import dataclasses
 import json
+import os
 import re
 import time
 import uuid
@@ -48,6 +50,7 @@ from pathlib import Path
 import click
 
 from gemini_work_bridge.bundle_check import CHECK_NAMES, check_bundle
+from gemini_work_bridge.client import pick_ready
 from gemini_work_bridge.contract import JobSpec, validate_job_id
 from gemini_work_bridge.drive import DriveConfig, build_drive_client
 from gemini_work_bridge.errors import (
@@ -603,6 +606,77 @@ def gc(ctx, older_than_days):
     except GeminiBridgeError as exc:
         _fail(exc)
     _echo({"older_than_days": int(older_than_days), "gc": True})
+
+
+def _split_worker_names(values):
+    """Split comma-separated aliases, dropping blanks and surrounding spaces."""
+    return [
+        name.strip() for value in values for name in value.split(",") if name.strip()
+    ]
+
+
+def _resolve_workers(ctx, values):
+    """Aliases to check: ``--workers``, then GEMINI_BRIDGE_WORKERS, then the wake
+    recipient. ``None`` (every alias seen in Drive) when none is set (design D8)."""
+    names = _split_worker_names(values) or _split_worker_names(
+        [os.environ.get("GEMINI_BRIDGE_WORKERS", "")]
+    )
+    if names:
+        return names
+    recipient = _resolve_recipient(ctx)
+    return [recipient] if recipient else None
+
+
+def _occupancy_payload(occupancy):
+    payload = dataclasses.asdict(occupancy)
+    payload["last_finished_at"] = _iso(occupancy.last_finished_at)
+    payload["ready_at"] = _iso(occupancy.ready_at)
+    return payload
+
+
+@cli.command()
+@click.option(
+    "--workers",
+    "worker_values",
+    multiple=True,
+    help="Worker alias(es) to check: repeat or comma-separate. Falls back to "
+    "GEMINI_BRIDGE_WORKERS, then the wake recipient.",
+)
+@click.option(
+    "--cooldown-minutes",
+    type=click.IntRange(min=0),
+    default=20,
+    show_default=True,
+    help="Minutes a worker cools down after its last finished job.",
+)
+@click.option(
+    "--pick",
+    is_flag=True,
+    help="Print only the least recently used idle worker; exit 3 when none is ready.",
+)
+@click.pass_context
+def workers(ctx, worker_values, cooldown_minutes, pick):
+    """Report each worker as running, queued, cooling_down or idle, from Drive."""
+    aliases = _resolve_workers(ctx, worker_values)
+    try:
+        client = _build_client(ctx, wake=False)
+        occupancies = client.workers(aliases, cooldown_minutes)
+    except GeminiBridgeError as exc:
+        _fail(exc)
+    recommended = pick_ready(occupancies)
+    if pick:
+        _echo({"recommended_recipient": recommended})
+        if recommended is None:
+            ctx.exit(EXIT_PENDING)
+        return
+    _echo(
+        {
+            "workers": [_occupancy_payload(item) for item in occupancies],
+            "recommended_recipient": recommended,
+            "cooldown_minutes": cooldown_minutes,
+            "checked_at": _iso(datetime.now(UTC)),
+        }
+    )
 
 
 @cli.command()

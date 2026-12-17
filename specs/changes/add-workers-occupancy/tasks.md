@@ -143,13 +143,13 @@ The `testing` context has the full rules. It wins over any other test instructio
 <!-- opsx:phase-summary:4:end -->
 
 
-- [ ] 4.1 In `src/gemini_work_bridge/cli/main.py`, add the `workers` command with `--workers`
+- [x] 4.1 In `src/gemini_work_bridge/cli/main.py`, add the `workers` command with `--workers`
       (multiple, comma-split), `--cooldown-minutes` (`click.IntRange(min=0)`, default 20) and
       `--pick`. Resolve the list per design D8, build the client with `wake=False`, call
       `workers()` once and `pick_ready` on it, and print the output of design D9; under `--pick`
       print `{"recommended_recipient": ...}` and exit `EXIT_PENDING` when it is null (design D5).
       Errors go through `_fail`.
-- [ ] 4.2 Unit tests in `tests/test_cli.py`: default output fields and exit 0; `--workers a,b
+- [x] 4.2 Unit tests in `tests/test_cli.py`: default output fields and exit 0; `--workers a,b
       --workers c` resolution; fallback to `GEMINI_BRIDGE_WORKERS` then
       `GEMINI_BRIDGE_WAKE_RECIPIENT`; `--pick` prints the least recently used idle alias with
       exit 0; `--pick` with every worker busy or cooling prints a null recipient and exits 3.
