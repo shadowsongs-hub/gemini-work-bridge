@@ -198,7 +198,7 @@ The `testing` context has the full rules. It wins over any other test instructio
 <!-- opsx:phase-summary:6:end -->
 
 
-- [ ] 6.1 Run `uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and
+- [x] 6.1 Run `uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and
       `uv run pre-commit run --all-files`; all pass.
 <!-- opsx:tdd:6.1:begin -->
   - **Input**: uv run pytest && uv run ruff check && uv run ruff format --check && uv run pre-commit run --all-files
