@@ -1,6 +1,7 @@
 """DriveTransport and build_drive_client tests on the in-memory fake service."""
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 from fakes import (
@@ -363,3 +364,19 @@ def test_build_drive_client_wake_requires_recipient(monkeypatch, drive_service):
     client = drive_module.build_drive_client(config, wake=False)
     assert client.waker is None
     assert isinstance(client.transport, DriveTransport)
+
+
+def test_drive_list_dir_lists_children_and_missing_folder_is_empty():
+    service = FakeDriveService()
+    _client, transport = drive_client(service)
+    root_id = service.add_folder("gemini-bridge")
+    outbox_id = service.add_folder("outbox", root_id)
+    finished = datetime(2026, 12, 16, 10, 0, tzinfo=UTC)
+    service.add_folder("job-a", outbox_id, modified=finished)
+    service.add_folder("job-b", outbox_id)
+
+    listed = {item.name: item for item in transport.list_dir("gemini-bridge/outbox")}
+    assert set(listed) == {"job-a", "job-b"}
+    assert listed["job-a"].modified_time == finished
+
+    assert transport.list_dir("gemini-bridge/no-such-folder") == []

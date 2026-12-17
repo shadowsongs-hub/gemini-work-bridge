@@ -42,8 +42,10 @@ def guess_upload_mime(name):
     return guessed
 
 
-_LIST_FIELDS = "nextPageToken, files(id, name, mimeType, createdTime, trashed)"
-_GET_FIELDS = "id, name, mimeType, createdTime, trashed"
+_LIST_FIELDS = (
+    "nextPageToken, files(id, name, mimeType, createdTime, modifiedTime, trashed)"
+)
+_GET_FIELDS = "id, name, mimeType, createdTime, modifiedTime, trashed"
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,8 @@ class DriveItem:
     mime_type: str
     created_time: datetime
     trashed: bool
+    # Last Drive modification; falls back to created_time when Drive sends none.
+    modified_time: datetime | None = None
 
 
 def _parse_created(value):
@@ -67,12 +71,15 @@ def _parse_created(value):
 
 
 def _to_item(raw):
+    created = _parse_created(raw.get("createdTime"))
+    modified = raw.get("modifiedTime")
     return DriveItem(
         id=raw.get("id"),
         name=raw.get("name"),
         mime_type=raw.get("mimeType"),
-        created_time=_parse_created(raw.get("createdTime")),
+        created_time=created,
         trashed=raw.get("trashed", False),
+        modified_time=_parse_created(modified) if modified else created,
     )
 
 

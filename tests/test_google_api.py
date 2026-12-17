@@ -1,6 +1,7 @@
 """Slim Google layer tests: authorized_user credentials and the Drive/Gmail API."""
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 from fakes import DUMMY_USER_INFO, FakeDriveService, http_error
@@ -102,3 +103,19 @@ def test_drive_api_write_calls(tmp_path):
     service.get_error = http_error("get boom")
     with pytest.raises(HttpError):
         api.get(first_id)
+
+
+def test_drive_api_reads_modified_time():
+    """modified_time is Drive's modifiedTime, or created_time when Drive sends none."""
+    service = FakeDriveService()
+    api = DriveApi(service)
+    parent_id = api.create_folder("parent", "root")
+    modified = datetime(2026, 12, 16, 10, 0, tzinfo=UTC)
+
+    dated_id = service.add_file("result.json", parent_id, modified=modified)
+    bare_id = service.add_file("status.json", parent_id)
+    del service.items[bare_id]["modifiedTime"]
+
+    found = {item.id: item for item in api.find_children(parent_id)}
+    assert found[dated_id].modified_time == modified
+    assert found[bare_id].modified_time == found[bare_id].created_time

@@ -239,9 +239,19 @@ class FakeDriveService:
     def files(self):
         return _FakeFiles(self)
 
-    def _add(self, name, parents, mime_type, data=b"", created=None, trashed=False):
+    def _add(
+        self,
+        name,
+        parents,
+        mime_type,
+        data=b"",
+        created=None,
+        trashed=False,
+        modified=None,
+    ):
         self._counter += 1
         created = created or datetime.now(UTC)
+        modified = modified or created
         item = {
             "id": f"id-{self._counter}",
             "name": name,
@@ -249,7 +259,7 @@ class FakeDriveService:
             "parents": list(parents),
             "trashed": trashed,
             "createdTime": created.isoformat(),
-            "modifiedTime": created.isoformat(),
+            "modifiedTime": modified.isoformat(),
             "webViewLink": "",
             "size": len(data) if mime_type != _FOLDER else None,
             "data": data,
@@ -273,9 +283,18 @@ class FakeDriveService:
         del self.items[file_id]
 
     # seeding / assertion helpers
-    def add_folder(self, name, parent_id="root", days_ago=0, trashed=False):
+    def add_folder(
+        self, name, parent_id="root", days_ago=0, trashed=False, modified=None
+    ):
         created = datetime.now(UTC) - timedelta(days=days_ago)
-        item = self._add(name, [parent_id], _FOLDER, created=created, trashed=trashed)
+        item = self._add(
+            name,
+            [parent_id],
+            _FOLDER,
+            created=created,
+            trashed=trashed,
+            modified=modified,
+        )
         return item["id"]
 
     def add_file(
@@ -286,12 +305,19 @@ class FakeDriveService:
         mime_type="text/plain",
         days_ago=0,
         trashed=False,
+        modified=None,
     ):
         if isinstance(data, str):
             data = data.encode()
         created = datetime.now(UTC) - timedelta(days=days_ago)
         item = self._add(
-            name, [parent_id], mime_type, data=data, created=created, trashed=trashed
+            name,
+            [parent_id],
+            mime_type,
+            data=data,
+            created=created,
+            trashed=trashed,
+            modified=modified,
         )
         return item["id"]
 

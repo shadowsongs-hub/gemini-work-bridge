@@ -31,7 +31,7 @@ The `testing` context has the full rules. It wins over any other test instructio
 <!-- opsx:phase-summary:1:end -->
 
 
-- [ ] 1.1 In `src/gemini_work_bridge/google_api/drive.py`, add `modified_time: datetime | None = None`
+- [x] 1.1 In `src/gemini_work_bridge/google_api/drive.py`, add `modified_time: datetime | None = None`
       as the last `DriveItem` field, add `modifiedTime` to `_LIST_FIELDS` and `_GET_FIELDS`, and
       parse it in `_to_item`, falling back to `created_time` when absent (design D4, R6).
 <!-- opsx:tdd:1.1:begin -->
@@ -41,10 +41,10 @@ The `testing` context has the full rules. It wins over any other test instructio
   - **Test Cases (behaviours to cover):**
     - TC1: DriveApi(fake).find_children on items with and without modifiedTime → modified_time equals the parsed modifiedTime, or created_time when absent
 <!-- opsx:tdd:1.1:end -->
-- [ ] 1.2 In `src/gemini_work_bridge/drive.py`, add `DriveTransport.list_dir(path)`: resolve the
+- [x] 1.2 In `src/gemini_work_bridge/drive.py`, add `DriveTransport.list_dir(path)`: resolve the
       folder with `_resolve_folder`, return `[]` when it does not exist, else the guarded
       `find_children(folder_id)` result (design D4).
-- [ ] 1.3 In `tests/fakes.py`, let `FakeDriveService.add_file` and `add_folder` take an optional
+- [x] 1.3 In `tests/fakes.py`, let `FakeDriveService.add_file` and `add_folder` take an optional
       `modified` datetime (default: the created time) stored as `modifiedTime`. Add unit tests in
       `tests/test_drive_transport.py` for `list_dir` on an existing and a missing folder, and
       that a listed item carries `modified_time`.

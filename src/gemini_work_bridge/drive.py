@@ -228,6 +228,13 @@ class DriveTransport:
         data = self._guard(self._api.download_bytes, match.id)
         return data.decode("utf-8")
 
+    def list_dir(self, path):
+        """Return the live children of the folder at *path*, or [] when absent."""
+        folder_id = self._resolve_folder(path)
+        if folder_id is None:
+            return []
+        return self._guard(self._api.find_children, folder_id)
+
     def mkdir_p(self, path):
         self._resolve_folder(path, create=True)
 
