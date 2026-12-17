@@ -254,6 +254,7 @@ def test_cli_usage_errors(tmp_path):
     )
     assert negative_cooldown.exit_code == 2
     assert negative_cooldown.stdout == ""
+    assert "--cooldown-minutes" in negative_cooldown.output
 
 
 def test_cli_status_not_found_then_pending(tmp_path):
