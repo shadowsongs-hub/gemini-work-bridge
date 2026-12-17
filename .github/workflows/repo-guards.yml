@@ -4,6 +4,8 @@ name: repo-guards
 # otherwise passes silently:
 # - release-please-lint: a manifest version with no tag is never released, and a
 #   workflow whose tag triggers match no release-please tag never deploys.
+# - public-repo-hygiene: blocks private IPs, internal hostnames, private registries,
+#   internal ticket IDs, internal repo names, and private tooling paths.
 # Read-only, no secrets, so they run on a GitHub-hosted runner.
 
 on:
@@ -21,3 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: shadowsongs-hub/gh-actions-commons/release-please-lint@main
+
+  public-repo-hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shadowsongs-hub/gh-actions-commons/public-repo-hygiene@main
+        with:
+          ignore-paths: |
+            .github/workflows/repo-guards.yml
+          extra-patterns: |
+            \b(HARN|HT|LIB|WP|DP|HQ|AB|HXL|CSAND)-[0-9]+\b
+            \b(agentic-conductor|agentic-librarian|watchlist-pulse|hl-stacks|hl-knowledge-market)\b
+            \b(dev-devmachine|prod-core|macbookpro-13|yingchi-laptop)\b
+            (/opt/conductor|openspec/|\.agentic-beacon|npm\.pkg\.github\.com)
