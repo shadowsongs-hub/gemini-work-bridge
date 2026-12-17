@@ -520,7 +520,65 @@ def test_client_wake_survives_an_unreadable_wake_log(monkeypatch):
     def broken(_job_id):
         raise BridgeTransportError("Drive read failed")
 
-    monkeypatch.setattr(client, "wakes", broken)
+    monkeypatch.setattr(client, "_wake_log", broken)
 
     assert client.wake(JOB) is None
     assert len(gmail.sent) == 1
+
+
+def test_client_wake_records_each_wake_recipient():
+    """Every wake appends its recipient, index-aligned with its wake time."""
+    service = FakeDriveService()
+    _client, transport = drive_client(service)
+    gmail = FakeGmailService()
+
+    def waker_for(recipient):
+        return GeminiBridgeClient(
+            transport.config,
+            transport=transport,
+            waker=GmailWake(GmailApi(gmail), recipient=recipient),
+        )
+
+    transport.mkdir_p(f"{ROOT}/inbox/{JOB}")
+    assert waker_for("w1@example.com").wake(JOB) == 1
+    assert waker_for("w2@example.com").wake(JOB) == 2
+
+    log = json.loads(transport.read_text(f"{ROOT}/inbox/{JOB}/wakes.json"))
+    assert len(log["wakes"]) == 2
+    assert log["recipients"] == ["w1@example.com", "w2@example.com"]
+
+
+@pytest.mark.parametrize(
+    "legacy_log",
+    [
+        # written before recipients were recorded
+        {"job_id": JOB, "wakes": ["2026-12-16T09:00:00+00:00"]},
+        # two recipients for one wake
+        {
+            "job_id": JOB,
+            "wakes": ["2026-12-16T09:00:00+00:00"],
+            "recipients": ["w1", "w2"],
+        },
+    ],
+    ids=["no-recipients-key", "length-mismatch"],
+)
+def test_client_wake_log_without_aligned_recipients_still_reads(legacy_log):
+    """Unaligned recipients read as unknown, the wakes still count, and a new wake
+    rewrites the log aligned."""
+    service = FakeDriveService()
+    _client, transport = drive_client(service)
+    gmail = FakeGmailService()
+    client = GeminiBridgeClient(
+        transport.config,
+        transport=transport,
+        waker=GmailWake(GmailApi(gmail), recipient="w1"),
+    )
+    transport.mkdir_p(f"{ROOT}/inbox/{JOB}")
+    client._put_text(client._wake_log_path(JOB), json.dumps(legacy_log))
+
+    assert client.wakes(JOB) == [datetime(2026, 12, 16, 9, 0, tzinfo=UTC)]
+    assert client.wake(JOB) == 2
+
+    log = json.loads(transport.read_text(f"{ROOT}/inbox/{JOB}/wakes.json"))
+    assert len(log["wakes"]) == 2
+    assert log["recipients"] == [None, "w1"]

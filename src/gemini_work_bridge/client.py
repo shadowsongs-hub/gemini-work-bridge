@@ -142,8 +142,10 @@ class GeminiBridgeClient:
         validate_job_id(job_id)
         if self.waker is not None:
             self.waker.send(job_id)
+            recipient = getattr(self.waker, "recipient", None)
         elif self.smtp is not None:
             send_wake(self.smtp, job_id)
+            recipient = self.smtp.recipient
         else:
             raise GeminiBridgeError(
                 f"no wake configured; cannot send wake ping for job {job_id} "
@@ -151,17 +153,18 @@ class GeminiBridgeClient:
             )
         sent_at = datetime.now(UTC)
         try:
-            wakes = self.wakes(job_id) + [sent_at]
+            entries = self._wake_log(job_id) + [(sent_at, recipient or None)]
             payload = {
                 "job_id": job_id,
-                "wakes": [moment.isoformat() for moment in wakes],
+                "wakes": [moment.isoformat() for moment, _ in entries],
+                "recipients": [alias for _, alias in entries],
             }
             self._put_text(self._wake_log_path(job_id), json.dumps(payload))
         except GeminiBridgeError as exc:
             # The wake went out; only its record failed, so the count is unknown.
             logger.warning("could not record the wake of job %s: %s", job_id, exc)
             return None
-        return len(wakes)
+        return len(entries)
 
     def wakes(self, job_id):
         """Return the recorded wake times of *job_id*, oldest first.
@@ -170,6 +173,16 @@ class GeminiBridgeClient:
         staged by an older client is re-woken at once by ``rewake_if_stale``.
         """
         validate_job_id(job_id)
+        return [moment for moment, _ in self._wake_log(job_id)]
+
+    def _wake_log(self, job_id):
+        """Return ``(moment, recipient)`` for each wake of *job_id*, oldest first.
+
+        ``recipients`` pairs with ``wakes`` by index (design D1). It is used
+        only when both are lists of the same length; otherwise every recipient
+        reads as unknown (``None``) and the wakes are still returned. A log
+        written before recipients were recorded has no ``recipients`` key.
+        """
         try:
             text = self.transport.read_text(self._wake_log_path(job_id))
         except DriveAmbiguityError as exc:
@@ -178,16 +191,19 @@ class GeminiBridgeClient:
         if text is None:
             return []
         try:
-            moments = [
-                datetime.fromisoformat(value) for value in json.loads(text)["wakes"]
-            ]
+            log = json.loads(text)
+            moments = [datetime.fromisoformat(value) for value in log["wakes"]]
         except (ValueError, TypeError, KeyError) as exc:
             logger.warning("job %s has an unreadable wake log: %s", job_id, exc)
             return []
-        return sorted(
-            moment if moment.tzinfo else moment.replace(tzinfo=UTC)
-            for moment in moments
-        )
+        recipients = log.get("recipients")
+        if not (isinstance(recipients, list) and len(recipients) == len(moments)):
+            recipients = [None] * len(moments)
+        pairs = [
+            (moment if moment.tzinfo else moment.replace(tzinfo=UTC), alias)
+            for moment, alias in zip(moments, recipients, strict=True)
+        ]
+        return sorted(pairs, key=lambda pair: pair[0])
 
     def rewake_if_stale(self, job_id, after_minutes, max_wakes):
         """Re-send the wake of a job still ``queued`` after *after_minutes*.

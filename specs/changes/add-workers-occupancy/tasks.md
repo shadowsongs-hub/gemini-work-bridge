@@ -67,17 +67,17 @@ The `testing` context has the full rules. It wins over any other test instructio
 <!-- opsx:phase-summary:2:end -->
 
 
-- [ ] 2.1 In `src/gemini_work_bridge/client.py`, add a private `_wake_log(job_id)` returning
+- [x] 2.1 In `src/gemini_work_bridge/client.py`, add a private `_wake_log(job_id)` returning
       `(moment, recipient)` pairs, oldest first, pairing `wakes` with `recipients` only when both
       are equal-length lists (design D1). Re-implement `wakes()` on it with the same return type
       and the same "unreadable reads as no wakes" behaviour.
-- [ ] 2.2 In `wake()`, resolve the recipient from `self.waker.recipient` (when present) or
+- [x] 2.2 In `wake()`, resolve the recipient from `self.waker.recipient` (when present) or
       `self.smtp.recipient`, and write `{"job_id", "wakes", "recipients"}` index-aligned, keeping
       earlier entries' recipients (null when unknown) (design D1). Keep the existing
       "record failure is logged, not raised" path working, including the test that monkeypatches
       `client.wakes` around line 523 of `tests/test_client.py` (adapt it if `wake()` now reads
       `_wake_log`).
-- [ ] 2.3 Unit tests in `tests/test_client.py`: a wake through a Gmail waker records its
+- [x] 2.3 Unit tests in `tests/test_client.py`: a wake through a Gmail waker records its
       recipient; a second wake to another alias appends it; an old log without `recipients` still
       reads its wakes and a new wake appends with `null` for the old entries.
 <!-- opsx:tdd:2.3:begin -->
